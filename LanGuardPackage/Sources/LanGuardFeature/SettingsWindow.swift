@@ -64,9 +64,9 @@ public final class SettingsWindow {
             let tabs = SettingsTabs()
             tabs.tabStyle = .toolbar
             // Each pane gets its own height (SET-8): grouped forms have no intrinsic height. Measured offscreen
-            // (scroll content): General ~180, Interfaces ~190 + 37 per adapter (6 fit, then it scrolls),
+            // (scroll content): General ~260, Interfaces ~190 + 37 per adapter (6 fit, then it scrolls),
             // Switching ~420, Protection ~540 with the helper installed, About ~320.
-            add(tabs, .general, "gearshape", height: 220)
+            add(tabs, .general, "gearshape", height: 300)
             add(tabs, .interfaces, "cable.connector", height: 420)
             add(tabs, .switching, "arrow.left.arrow.right", height: 440)
             add(tabs, .protection, "lock.shield", height: 560)

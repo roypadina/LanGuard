@@ -5,6 +5,7 @@ import AppKit
 
 public struct MenuContent: View {
     @ObservedObject var model: AppModel
+    @AppStorage("guide.newsSeenVersion") private var guideNewsSeen: String?
 
     public init(model: AppModel) { self.model = model }
 
@@ -61,6 +62,20 @@ public struct MenuContent: View {
 
         Button("About LanGuard") {
             AboutWindow.show()
+        }
+
+        if #available(macOS 15, *) {  // hold ⌥: every What's New page, unreleased ones too, for review
+            Button("LanGuard Guide") { GuideWindow.showTour() }
+                .modifierKeyAlternate(.option) {
+                    Button("Show All What's New Pages") { GuideWindow.showAllNews() }
+                }
+        } else {
+            Button("LanGuard Guide") { GuideWindow.showTour() }
+        }
+        if GuideLauncher.hasNews {
+            let _ = guideNewsSeen  // read here so SwiftUI tracks it
+            // shortcut: "New" in the title, as a SwiftUI menu badge isn't verified to render here; try .badge if it matters.
+            Button(GuideLauncher.hasPendingNews ? "What's New in LanGuard · New" : "What's New in LanGuard") { GuideWindow.showNews() }
         }
 
         if #available(macOS 15, *) {  // hold ⌥: preview the support card without recording an ask
@@ -125,9 +140,14 @@ struct AboutView: View {
                 Text("Version \(info["CFBundleShortVersionString"] as? String ?? "") (\(info["CFBundleVersion"] as? String ?? ""))")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                if let check = AboutInfo.checkForUpdates {
-                    Button("Check for Updates…") { check() }.padding(.top, 4)
+                HStack {
+                    if let check = AboutInfo.checkForUpdates {
+                        Button("Check for Updates…") { check() }
+                    }
+                    Button("LanGuard Guide") { GuideWindow.showTour() }
+                        .help("A short tour of what LanGuard does")
                 }
+                .padding(.top, 4)
             }
 
             VStack(spacing: 8) {
@@ -248,6 +268,12 @@ struct ConfigView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+            }
+
+            Section {
+                GuideSettingsToggle()
+                Button("LanGuard Guide") { GuideWindow.showTour() }
+                    .help("A short tour of what LanGuard does")
             }
         }
     }

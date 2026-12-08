@@ -148,7 +148,8 @@ enum SupportPrompt {
         // Not now: Settings/Welcome open, a hand-over running, nobody at the desk, or on a call — retry.
         while !Task.isCancelled, Date() < deadline {
             let windowOpen = NSApp.windows.contains { $0.isVisible && $0.canBecomeMain }
-            if !showing, !windowOpen, AppModel.shared.handover.status == nil, !isAway(), !micInUse() {
+            if !showing, !windowOpen, AppModel.shared.handover.status == nil, !isAway(), !micInUse(),
+               !GuideWindow.isShowing, !GuideLauncher.quietForSupport(now: Date()) {
                 return ask()
             }
             try? await Task.sleep(for: .seconds(30))
