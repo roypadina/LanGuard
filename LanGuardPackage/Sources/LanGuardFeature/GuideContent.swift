@@ -11,11 +11,11 @@ enum GuideApp {
     static let releaseNotes = URL(string: "https://apps.roypadina.synology.me/apps/languard/")!
     /// Marketing version (CFBundleShortVersionString).
     static var version: String { SupportPrompt.appVersion }
-    /// Other windows the guide waits for: Welcome, the Ko-fi card, a shortcut being recorded, a switch in progress,
-    /// an alert or a sheet.
+    /// Other windows the guide waits for: Welcome, the Ko-fi card, a shortcut being recorded, an alert (Switch to
+    /// Wi-Fi's) or a sheet. Not `handover.status`: it stays set after a finished switch.
     static var isBusy: Bool {
         WelcomeWindow.isShowing || SupportPrompt.showing || ShortcutRecorder.shared.recording
-            || AppModel.shared.handover.status != nil || NSApp.modalWindow != nil
+            || NSApp.modalWindow != nil
             || NSApp.windows.contains { $0.attachedSheet != nil }
     }
     /// Like every other LanGuard window: Dock icon while open, brought to the front.
@@ -41,7 +41,7 @@ enum GuideApp {
                   picture: "Settings, Interfaces: a USB LAN adapter with its link up, an unchecked virtual adapter and the Wi-Fi.", art: .interfaces),
         GuidePage(tour: "switch-to-wifi", introduced: "NEXT",
                   title: "Switch to Wi-Fi before you unplug",
-                  text: "Choose Switch to Wi-Fi (Safe Unplug) in the menu or press ⌃⌥⇧⌘L. Wi-Fi turns on and, with connection protection, traffic moves to it before Safe to unplug LAN shows. Press it again while still plugged in to go back to LAN.",
+                  text: "Choose Switch to Wi-Fi (Safe Unplug) in the menu or press its shortcut, ⌃⌥⇧⌘L by default. Wi-Fi turns on and, with protection on, traffic moves to it before Safe to unplug LAN shows. Press it again while plugged in to go back to LAN.",
                   picture: "The Safe to unplug LAN alert after a switch to Wi-Fi.", art: .switchToWiFi),
         GuidePage(tour: "protection", introduced: "NEXT",
                   title: "Keep connections alive",
@@ -104,9 +104,9 @@ struct GuidePicture: View {
     private var menuBar: some View {
         menu(state: .lan) {
             menuRow("Wired: en7  ·  Wi-Fi: off", dim: true)
-            menuRow("Protection: Off", dim: true)
+            menuRow("Protection: Off — helper not installed", dim: true)
             menuDivider
-            menuRow("Switch to Wi-Fi (Safe Unplug)", key: HotKeyCombo.default.label)
+            menuRow("Switch to Wi-Fi (Safe Unplug)   \(HotKeyCombo.default.label)")
             menuRow("Auto-Toggle Wi-Fi", checked: true)
             menuDivider
             menuRow("Settings…", key: "⌘,")
@@ -122,7 +122,7 @@ struct GuidePicture: View {
             menuRow("Wired: en7  ·  Wi-Fi: off", dim: true)
             menuRow("Protection: On · 192.168.1.240 on en7", dim: true)
             menuDivider
-            menuRow("Switch to Wi-Fi (Safe Unplug)", key: HotKeyCombo.default.label)
+            menuRow("Switch to Wi-Fi (Safe Unplug)   \(HotKeyCombo.default.label)")
             menuRow("Auto-Toggle Wi-Fi", checked: true)
         }
     }
