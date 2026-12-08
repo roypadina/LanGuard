@@ -29,7 +29,7 @@ enum GuideApp {
     static let tour: [GuidePage] = [
         GuidePage(tour: "menu-bar", introduced: "1.5.0",
                   title: "LanGuard lives in the menu bar",
-                  text: "Its icon shows LAN, Wi-Fi or paused. Click it for Settings…, Switch to Wi-Fi and Auto-Toggle Wi-Fi. LanGuard Guide in the same menu opens this guide again.",
+                  text: "Its icon shows LAN, Wi-Fi or paused. Click it for Settings…, Switch to Wi-Fi (Safe Unplug) and Auto-Toggle Wi-Fi. LanGuard Guide in the same menu opens this guide again.",
                   picture: "The LanGuard menu open under its icon, with LanGuard Guide highlighted.", art: .menuBar),
         GuidePage(tour: "follow-cable", introduced: "1.5.0",
                   title: "Wi-Fi follows your cable",
