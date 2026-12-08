@@ -138,6 +138,7 @@ notification prompt if you want toggle banners.
 ## Usage
 
 Click the menu-bar icon for status, the **Auto-Toggle Wi-Fi** master switch, and **Settings…**.
+New to LanGuard? **LanGuard Guide** in the same menu (or in About and Settings → General) opens a short tour. After an update with new features, a short What's New window shows them once.
 
 In **Settings** you can:
 - choose which **wired adapters** count as triggers (real adapters on by default, virtual off),

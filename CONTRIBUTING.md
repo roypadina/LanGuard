@@ -39,6 +39,9 @@ hardware. Please keep new logic testable the same way.
 2. Make your change. **Add or update tests** under `LanGuardPackage/Tests/`.
 3. Run `swift test` — everything must pass.
 4. Follow the existing code style (match surrounding code; no force-unwraps in non-test code).
+   A change users can see (new feature, changed behaviour, moved or renamed control) also updates
+   `LanGuardPackage/Sources/LanGuardFeature/GuideContent.swift`: a What's New page stamped `"NEXT"` (or `updated: "NEXT"` + `changed:` on the
+   feature's existing page), every guide page that describes it, and the CHANGELOG. Fixes get no page.
 5. Commit with a clear message and open a **Pull Request** against `main`.
 6. CI must be green and the maintainer must approve before merge.
 

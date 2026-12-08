@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The LanGuard Guide: a short paged tour of the menu, how Wi-Fi follows your cable, Interfaces, Switch to Wi-Fi, connection protection, Panic and Settings. It opens once on a fresh install, after the Welcome window; open it any time from LanGuard Guide in the menu-bar menu, About or Settings › General. Skip closes it on any page.
+- What's New after updates: when an update brings new features, a short What's New window shows them, once. A launch at login opens nothing; the menu-bar menu marks "What's New in LanGuard" as New until you open it. Turn it off in Settings › General › Show What's New after updates.
+
+### Changed
+- The Ko-fi card stays away while the Guide or What's New is open, and for up to a day after either opened by itself.
+
 ## [1.4.3] - 2026-11-24
 
 ### Fixed
