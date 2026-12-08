@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-08
+
+### Added
+- The LanGuard Guide: a short paged tour of the menu, how Wi-Fi follows your cable, Interfaces, Switch to Wi-Fi, connection protection, Panic and Settings. It opens once on a fresh install, after the Welcome window; open it any time from LanGuard Guide in the menu-bar menu, About or Settings › General. Skip closes it on any page.
+- What's New after updates: when an update brings new features, a short What's New window shows them, once. A launch at login opens nothing; the menu-bar menu marks "What's New in LanGuard" as New until you open it. Turn it off in Settings › General › Show What's New after updates.
+
+### Changed
+- The Ko-fi card stays away while the Guide or What's New is open, and for up to a day after either opened by itself.
+- The Ko-fi card's receipt says since when it counts ("1,234 switches since 30 Nov.").
+- The Ko-fi card waits until you are settled: never while you type, hold a mouse button or have a menu open.
+- An open Ko-fi card closes as "Ask me in 2 weeks" when your Mac sleeps or locks, when the update window opens, after 2 minutes without input, when a call starts, when you use Restore Normal Networking (Panic), or when protection pauses because the internet stopped working. It no longer waits for you to come back.
+
 ## [1.4.3] - 2026-11-24
 
 ### Fixed

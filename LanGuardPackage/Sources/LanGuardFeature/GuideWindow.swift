@@ -1,0 +1,385 @@
+// GuideKit 1.1.2 — vendored from finalize-app-release/references/guide-kit. Do not edit here.
+// The guide + What's New window and launcher (AppKit + SwiftUI). Identical in every app: names only the kit's own
+// types and the app's `GuideApp`, `GuideArt` and `GuidePicture` (GuideContent.swift). No app code here.
+import OSLog
+import SwiftUI
+
+/// One page of the tour (the guide for new users) or of the news (What's New after updates). The initializer label
+/// says which list it is for; its value is the id. Stamps: `introduced`, and `updated` + one `changed` line when what
+/// the page says changed. "NEXT" until the release that ships it.
+struct GuidePage: Identifiable, Equatable, GuideStamped {
+    enum List: Equatable, Sendable { case tour, news }
+    let list: List
+    let id: String
+    let introduced: String
+    var updated: String?
+    var changed: String?
+    let title: String
+    let text: String
+    let picture: String  // the picture's one-line VoiceOver label
+    let art: GuideArt
+    var guide: String?  // news only: the tour page that says more (Show in Guide)
+
+    init(tour id: String, introduced: String, updated: String? = nil, changed: String? = nil,
+         title: String, text: String, picture: String, art: GuideArt) {
+        (list, self.id, self.introduced, self.updated, self.changed) = (.tour, id, introduced, updated, changed)
+        (self.title, self.text, self.picture, self.art, guide) = (title, text, picture, art, nil)
+    }
+
+    init(news id: String, introduced: String, updated: String? = nil, changed: String? = nil,
+         title: String, text: String, picture: String, art: GuideArt, guide: String? = nil) {
+        (list, self.id, self.introduced, self.updated, self.changed) = (.news, id, introduced, updated, changed)
+        (self.title, self.text, self.picture, self.art, self.guide) = (title, text, picture, art, guide)
+    }
+}
+
+/// What one page shows above its title: a news badge ("New in 0.2.0") or a tour capsule ("New"), and for an updated
+/// news page its `changed` line.
+struct GuidePageLabel: Equatable {
+    var badge: String?
+    var changed: String?
+}
+
+@MainActor
+final class GuideModel: ObservableObject {
+    @Published var page = 0
+    private(set) var forward = true  // which way the pages slide
+    let pages: [GuidePage]
+    let labels: [GuidePageLabel]
+    let isNews: Bool
+
+    init(pages: [GuidePage], labels: [GuidePageLabel]? = nil, isNews: Bool = false) {
+        self.pages = pages
+        self.labels = labels ?? pages.map { _ in GuidePageLabel() }
+        self.isNews = isNews
+    }
+
+    var isLast: Bool { page == pages.count - 1 }
+    func next() { go(to: page + 1) }
+    func back() { go(to: page - 1) }
+    func go(to index: Int) {
+        let target = min(max(index, 0), pages.count - 1)
+        forward = target >= page
+        page = target
+    }
+}
+
+@MainActor
+final class GuideWindow: NSWindow {
+    private(set) var model = GuideModel(pages: [])
+    private static var shown: GuideWindow?
+    static var isShowing: Bool { shown?.isVisible == true }
+
+    /// Help › <App> Guide, the ? buttons: the tour, at a page when asked (Show in Guide).
+    static func showTour(at id: String? = nil) {
+        let store = GuideLauncher.store
+        let labels = GuideApp.tour.map { GuidePageLabel(badge: GuideSchedule.tourCapsule($0, tourSeen: store.tourSeenVersion)) }
+        show(GuideApp.tour, labels: labels, page: GuideApp.tour.firstIndex { $0.id == id } ?? 0, title: "\(GuideApp.name) Guide") {
+            GuideSchedule.closedTour(store, current: GuideApp.version)
+        }
+    }
+
+    /// Help › What's New in <App>: what is pending, else the last batch, else the newest pages.
+    static func showNews() {
+        let batch = GuideSchedule.manual(GuideLauncher.store, news: GuideApp.news, current: GuideApp.version)
+        showNews(batch.pages, from: batch.from)
+    }
+
+    /// ⌥ status menu: every news page, unreleased ones too (development and review). Marks nothing.
+    static func showAllNews() {
+        showNews(GuideApp.news, from: "0", marks: false)
+    }
+
+    static func showNews(_ pages: [GuidePage], from: String, marks: Bool = true) {
+        guard !pages.isEmpty else { return }
+        let labels = pages.map { page in
+            let badge = GuideSchedule.badge(page, seen: from)
+            if case .updated = badge { return GuidePageLabel(badge: badge.text, changed: page.changed) }
+            return GuidePageLabel(badge: badge.text)
+        }
+        show(pages, labels: labels, isNews: true, title: "What's New in \(GuideApp.name)") {
+            if marks { GuideSchedule.closedNews(GuideLauncher.store, from: from, current: GuideApp.version) }
+        }
+    }
+
+    /// Replaces a guide already open. `onUserClose`: Done, Skip, ✕, ⌘W, Esc or Show in Guide; never a close at quit.
+    static func show(_ pages: [GuidePage], labels: [GuidePageLabel]? = nil, isNews: Bool = false, page: Int = 0,
+                     title: String, onUserClose: @escaping () -> Void = {}) {
+        let old = shown
+        let w = make(pages: pages, labels: labels, isNews: isNews, page: page, title: title)
+        shown = w
+        Task { @MainActor in
+            for await _ in NotificationCenter.default.notifications(named: NSWindow.willCloseNotification, object: w) { break }
+            if shown === w { shown = nil }
+            if w.closedByUser { onUserClose() }
+        }
+        GuideApp.present(w)
+        old?.close()  // after the new one is up: closing an app's only window first can drop its Dock icon for a moment
+        // Opened right after a launch the user made, the app may not be active yet: order it in front of every app once
+        // the activation has had its turn. Launches the system made open nothing (GuideLauncher).
+        DispatchQueue.main.async {
+            w.makeKeyAndOrderFront(nil)
+            w.orderFrontRegardless()
+        }
+    }
+
+    static func make(pages: [GuidePage], labels: [GuidePageLabel]? = nil, isNews: Bool = false, page: Int = 0,
+                     title: String? = nil) -> GuideWindow {
+        let w = GuideWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        w.model = GuideModel(pages: pages, labels: labels, isNews: isNews)
+        w.model.page = page
+        w.contentViewController = NSHostingController(rootView: GuideView(model: w.model, close: { [weak w] in w?.closeByUser() },
+                                                                          showInGuide: { [weak w] id in
+                                                                              w?.closedByUser = true  // seen; showTour closes it
+                                                                              showTour(at: id)
+                                                                          }))
+        w.title = title ?? "\(GuideApp.name) Guide"  // not a default argument: those run outside the main actor
+        w.isReleasedWhenClosed = false
+        w.isRestorable = false  // never comes back by itself after a relaunch
+        w.center()
+        return w
+    }
+
+    /// Done, Skip, ✕, ⌘W, Esc: the user closed it, so everything in it counts as seen. A close at quit is not.
+    private(set) var closedByUser = false
+
+    func closeByUser() {
+        closedByUser = true
+        close()
+    }
+
+    override func performClose(_ sender: Any?) {  // ✕ and ⌘W
+        closedByUser = true
+        super.performClose(sender)
+    }
+
+    override func keyDown(with event: NSEvent) {
+        switch event.keyCode {
+        case 123: model.back()
+        case 124: model.next()
+        default: super.keyDown(with: event)
+        }
+    }
+
+    override func cancelOperation(_ sender: Any?) { closeByUser() }  // Esc
+}
+
+/// What opens by itself, at most one per launch: the tour on a fresh install (after Welcome), What's New after an
+/// update with pages. A launch the system made (login item) opens nothing; the pages wait behind the menus' "New"
+/// badge until the user opens the app. It waits while the app is busy or a Sparkle window is up.
+@MainActor
+enum GuideLauncher {
+    static var store = GuideStore()
+    /// A launch planned an automatic open (the tour or What's New); at most one per launch.
+    private(set) static var openedThisLaunch = false
+    /// When the guide last opened by itself, so the app's support card can stay away from that moment.
+    private(set) static var openedAt: Date?
+    /// The support card's guard: quiet for a day after the guide opened by itself (apps run for weeks, and the
+    /// usual relaunch is an update, which is when What's New opens).
+    static func quietForSupport(now: Date = Date()) -> Bool { openedAt.map { now.timeIntervalSince($0) < 86_400 } ?? false }
+    private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "GuideKit", category: "guide")
+
+    /// The system started this launch as a login item (the launch Apple event says so). Read it while the app finishes
+    /// launching. shortcut: unverified at a real login with SMAppService on macOS 27 (logged at each start); a wrong
+    /// "false" only means the old behaviour, the window opens in front.
+    static var launchedAtLogin: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent, event.eventID == kAEOpenApplication else { return false }
+        return event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+    }
+
+    /// `existingInstall`: this copy ran before the kit arrived (read before the app writes its own first-run flag).
+    static func start(existingInstall: Bool, quietLaunch: Bool) {
+        log.notice("start: quietLaunch=\(quietLaunch, privacy: .public) version=\(GuideApp.version, privacy: .public)")
+        open(GuideSchedule.plan(store, news: GuideApp.news, current: GuideApp.version,
+                                existingInstall: existingInstall, quietLaunch: quietLaunch))
+    }
+
+    /// The user opened the running app again (Finder, Raycast): opens what a quiet launch held back, once per launch.
+    static func userOpenedApp() {
+        guard !openedThisLaunch, !GuideWindow.isShowing else { return }
+        open(GuideSchedule.plan(store, news: GuideApp.news, current: GuideApp.version, existingInstall: false, quietLaunch: false))
+    }
+
+    /// Whether Help and the status menu list What's New: once a released news page exists.
+    static var hasNews: Bool { GuideApp.news.contains(where: \.isReleased) }
+    /// The menus' "New" badge.
+    static var hasPendingNews: Bool { !GuideSchedule.pendingNews(store, news: GuideApp.news, current: GuideApp.version).isEmpty }
+
+    private static func open(_ plan: GuidePlan<GuidePage>) {
+        guard plan != .nothing else { return }
+        openedThisLaunch = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(3))  // Sparkle's own first prompt comes first
+            while isBlocked { try? await Task.sleep(for: .seconds(1)) }
+            // Planned again: the user may have opened and closed the guide from a menu meanwhile.
+            let now = GuideSchedule.plan(store, news: GuideApp.news, current: GuideApp.version, existingInstall: false, quietLaunch: false)
+            switch now {
+            case .tour: GuideWindow.showTour(); openedAt = Date()
+            case let .news(pages, from): GuideWindow.showNews(pages, from: from); openedAt = Date()
+            case .nothing: break
+            }
+        }
+    }
+
+    static var isBlocked: Bool {
+        GuideApp.isBusy || GuideWindow.isShowing || NSApp.windows.contains { w in
+            guard w.isVisible, let owner = w.windowController else { return false }
+            let name = String(describing: type(of: owner))  // Sparkle's update and permission windows: SU…, SPU…
+            return name.hasPrefix("SU") || name.hasPrefix("SPU")
+        }
+    }
+}
+
+/// Settings › General: off = nothing opens after updates; the pages wait in the menus.
+struct GuideSettingsToggle: View {
+    @State private var on = GuideLauncher.store.autoShowNews
+
+    var body: some View {
+        Toggle("Show What's New after updates", isOn: $on)
+            .onChange(of: on) { _, value in GuideLauncher.store.autoShowNews = value }
+            .help("Open What's New by itself after an update that brings new features")
+    }
+}
+
+struct GuideView: View {
+    @ObservedObject var model: GuideModel
+    let close: () -> Void
+    var showInGuide: (String) -> Void = { _ in }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Pages slide the way you go; with Reduce Motion they fade (A11Y-10).
+    private var turn: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(insertion: .move(edge: model.forward ? .trailing : .leading).combined(with: .opacity),
+                           removal: .move(edge: model.forward ? .leading : .trailing).combined(with: .opacity))
+    }
+
+    var body: some View {
+        let page = model.pages[model.page], label = model.labels[model.page]
+        VStack(spacing: 0) {
+            ZStack {
+                GuidePicture(art: page.art)
+                    .id(model.page)
+                    .transition(turn)
+                    .allowsHitTesting(false)  // a picture, not controls
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(page.picture)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 250)
+            .background(stage)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding([.horizontal, .top], 24)
+            ZStack(alignment: .topLeading) {
+                GuideText(page: page, label: label, isNews: model.isNews, showInGuide: showInGuide)
+                    .id(model.page)
+                    .transition(turn)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .clipped()
+            .padding(.horizontal, 24)
+            .padding(.top, 20)
+            ZStack {
+                if model.pages.count > 1 { dots }
+                HStack(spacing: 8) {
+                    Button("Skip", action: close)
+                        .keyboardShortcut(.cancelAction)
+                        .help("Close (Esc); the \(GuideApp.name) Guide stays in the app's menus")
+                    Spacer()
+                    if model.pages.count > 1 {
+                        Button("Back") { model.back() }
+                            .disabled(model.page == 0)
+                            .help("Previous page (←)")
+                    }
+                    Button(model.isLast ? "Done" : "Next") { model.isLast ? close() : model.next() }
+                        .keyboardShortcut(.defaultAction)
+                        .help(model.isLast ? "Close (Return)" : "Next page (→ or Return)")
+                }
+            }
+            .padding(24)
+        }
+        .frame(width: 560, height: 520)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.32), value: model.page)
+        .onAppear { announce(model.page) }
+        .onChange(of: model.page) { _, p in announce(p) }
+    }
+
+    private func announce(_ p: Int) {
+        let badge = model.labels[p].badge.map { " \($0)." } ?? ""
+        AccessibilityNotification.Announcement("Page \(p + 1) of \(model.pages.count): \(model.pages[p].title).\(badge)").post()
+    }
+
+    /// An inset well under the picture: the under-page colour with a soft inner shadow and a hairline edge.
+    private var stage: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return shape
+            .fill(Color(nsColor: .underPageBackgroundColor).shadow(.inner(color: .black.opacity(0.18), radius: 5, y: 2)))
+            .overlay(shape.strokeBorder(.separator, lineWidth: 0.5))
+    }
+
+    /// The current page is a wider accent capsule, the others secondary dots (shape, not colour alone: CLR-4); a tour
+    /// page that is new since the user last closed the tour has a ringed dot.
+    private var dots: some View {
+        HStack(spacing: 6) {
+            ForEach(model.pages.indices, id: \.self) { i in
+                let current = i == model.page, marked = !model.isNews && model.labels[i].badge != nil
+                Button { model.go(to: i) } label: {
+                    Capsule()
+                        .fill(current ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        .frame(width: current ? 18 : 7, height: 7)
+                        .overlay(Capsule().strokeBorder(.tint, lineWidth: marked && !current ? 1.5 : 0).padding(-2.5))
+                        .padding(3)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Go to page \(i + 1): \(model.pages[i].title)")
+                .accessibilityLabel("Page \(i + 1) of \(model.pages.count)")
+                .accessibilityAddTraits(current ? .isSelected : [])
+            }
+        }
+    }
+}
+
+/// The text block under the picture: badge, title, the `changed` line of an updated page, text, then (news) Show in
+/// Guide and All Release Notes.
+/// Its own view so the render test can check that it fits.
+struct GuideText: View {
+    let page: GuidePage
+    let label: GuidePageLabel
+    var isNews = false
+    var showInGuide: (String) -> Void = { _ in }
+
+    static let area = CGSize(width: 512, height: 156)  // what the window leaves for it
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if isNews, let badge = label.badge {
+                Text(badge).font(.callout.weight(.semibold)).foregroundStyle(.tint)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(page.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
+                if !isNews, let capsule = label.badge {
+                    Text(capsule).font(.caption.weight(.semibold))
+                        .padding(.horizontal, 6).padding(.vertical, 1)
+                        .overlay(Capsule().strokeBorder(.tint))
+                        .foregroundStyle(.tint)
+                }
+            }
+            if let changed = label.changed {
+                Text(changed).font(.body).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+            }
+            Text(page.text).font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if isNews {  // in the text block, not the footer: up to 12 page dots need the footer's middle
+                HStack(spacing: 16) {
+                    if let guide = page.guide {
+                        Button("Show in Guide") { showInGuide(guide) }
+                            .buttonStyle(.link)
+                            .help("Open the \(GuideApp.name) Guide at the page about this")
+                    }
+                    Link("All Release Notes", destination: GuideApp.releaseNotes)
+                        .help("Every change, fixes too, in the release notes")
+                }
+            }
+        }
+    }
+}

@@ -7,6 +7,7 @@ import SwiftUI
 @MainActor
 public enum WelcomeWindow {
     private static var window: NSWindow?
+    static var isShowing: Bool { window?.isVisible == true }
 
     public static func show() {
         if window == nil {

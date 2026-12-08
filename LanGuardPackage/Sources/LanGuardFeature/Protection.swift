@@ -202,6 +202,7 @@ public final class Protection: ObservableObject {
                 settings.setHold(net, until: Date().addingTimeInterval(Self.holdSeconds))
                 Notifier.post(title: "LanGuard protection paused",
                               body: "No internet through the stable address — normal networking for 30 min.")
+                SupportPrompt.switchStarted()
             }
         }
 
