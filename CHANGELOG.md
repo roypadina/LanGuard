@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The Ko-fi card stays away while the Guide or What's New is open, and for up to a day after either opened by itself.
+- The Ko-fi card's receipt says since when it counts ("1,234 switches since 30 Nov.").
+- The Ko-fi card waits until you are settled: never while you type, hold a mouse button or have a menu open.
+- An open Ko-fi card closes as "Ask me in 2 weeks" when your Mac sleeps or locks, when the update window opens, after 2 minutes without input, when a call starts, when you use Restore Normal Networking (Panic), or when protection pauses because the internet stopped working. It no longer waits for you to come back.
 
 ## [1.4.3] - 2026-11-24
 

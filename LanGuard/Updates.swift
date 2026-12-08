@@ -32,6 +32,7 @@ import Sparkle
         func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
             let userInitiated = state.userInitiated
             MainActor.assumeIsolated {
+                supportCardMakeWay()
                 NSApp.setActivationPolicy(.regular)
                 // A "Check for Updates…" click forces it and guards the hand-back after the .regular switch (macOS 14+); scheduled reminders never steal focus.
                 if userInitiated { NSApp.activate(ignoringOtherApps: true); keepUpdateWindowFront() } else { NSApp.activate() }

@@ -108,6 +108,11 @@ enum SupportPrompt {
         if UserDefaults.standard.object(forKey: Keys.installDate) == nil {
             UserDefaults.standard.set(Date(), forKey: Keys.installDate)
         }
+        // Sleep or lock: an open card counts as "Ask me in 2 weeks" (it never waits for the user to come back).
+        _ = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil,
+                                                              queue: .main) { _ in switchStarted() }
+        _ = DistributedNotificationCenter.default().addObserver(forName: .init("com.apple.screenIsLocked"), object: nil,
+                                                                queue: .main) { _ in switchStarted() }
     }
 
     /// Any switch starting (automatic, Switch to Wi-Fi, Back to LAN): an open card counts as
@@ -145,10 +150,10 @@ enum SupportPrompt {
     private static func askAfterSwitch() async {
         try? await Task.sleep(for: .seconds(10))
         let deadline = Date().addingTimeInterval(10 * 60)  // later than that it no longer reads as "after a switch"
-        // Not now: Settings/Welcome open, a hand-over running, nobody at the desk, or on a call — retry.
+        // Not now: Settings/Welcome open, a hand-over running, nobody at the desk, not settled (typing, a menu open) or on a call — retry.
         while !Task.isCancelled, Date() < deadline {
             let windowOpen = NSApp.windows.contains { $0.isVisible && $0.canBecomeMain }
-            if !showing, !windowOpen, AppModel.shared.handover.status == nil, !isAway(), !micInUse(),
+            if !showing, !windowOpen, AppModel.shared.handover.status == nil, !isAway(), settled(),
                !GuideWindow.isShowing, !GuideLauncher.quietForSupport(now: Date()) {
                 return ask()
             }
@@ -175,6 +180,7 @@ enum SupportPrompt {
         showing = true
         SupportPanel.show(autoSwitches: defaults.integer(forKey: Keys.autoSwitches),
                           wifiOffOnLAN: defaults.integer(forKey: Keys.wifiOffOnLAN),
+                          since: defaults.object(forKey: Keys.installDate) as? Date,
                           onAnswer: { answer in
                               if answer == .support { NSWorkspace.shared.open(AboutInfo.koFi) }
                               guard record else { return }
@@ -187,13 +193,13 @@ enum SupportPrompt {
         if record { expiry = Task { await fadeUnanswered() } }
     }
 
-    /// An unanswered card fades after 5 minutes in front of the user (away time doesn't count) = a snooze.
+    /// An unanswered card fades as "Ask me in 2 weeks" after 5 minutes, after 2 minutes without input (walked off)
+    /// or when a call starts.
     private static func fadeUnanswered() async {
-        var seen: TimeInterval = 0
-        while seen < 5 * 60 {
+        for _ in 0..<20 {
             try? await Task.sleep(for: .seconds(15))
             guard !Task.isCancelled, showing else { return }
-            if !isAway() { seen += 15 }
+            if idleSeconds() > 120 || micInUse() { break }
         }
         snoozeIfShowing()
     }
@@ -206,6 +212,29 @@ enum SupportPrompt {
     private static func isAway() -> Bool {
         if (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool == true { return true }
         return CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: CGEventType(rawValue: ~0)!) > 120
+    }
+
+    /// Someone is settled at the desk: input in the last 10 s but not typing (no key in 2 s), no mouse button held,
+    /// no menu open (ours or another app's), not on a call. `askAfterSwitch` adds the rest.
+    private static func settled() -> Bool {
+        idleSeconds() < 10 && idleSeconds(.keyDown) > 2 && NSEvent.pressedMouseButtons == 0 && RunLoop.main.currentMode != .eventTracking
+            && !menuOpen() && !micInUse()
+    }
+
+    /// Seconds since the last input (or since the last key press), from the hardware's view.
+    private static func idleSeconds(_ type: CGEventType = CGEventType(rawValue: ~0)!) -> TimeInterval {
+        CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: type)
+    }
+
+    /// Another app's menu is on screen (a pop-up-menu-level window). Reads only layer, owner pid and alpha, which
+    /// need no Screen Recording permission (window names would).
+    private static func menuOpen() -> Bool {
+        let me = Int(getpid()), level = Int(CGWindowLevelForKey(.popUpMenuWindow))
+        return (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? [])
+            .contains {
+                $0[kCGWindowLayer as String] as? Int == level && $0[kCGWindowOwnerPID as String] as? Int != me
+                    && ($0[kCGWindowAlpha as String] as? Double ?? 0) > 0
+            }
     }
 
     /// Some app is recording from the default input device (a call, a dictation). No permission needed.
@@ -236,7 +265,7 @@ enum SupportPanel {
     /// Transparent room around the card: shadow on top/right, coffee burst on left/bottom.
     static let insets = EdgeInsets(top: 12, leading: 48, bottom: 48, trailing: 12)
 
-    static func show(autoSwitches: Int, wifiOffOnLAN: Int,
+    static func show(autoSwitches: Int, wifiOffOnLAN: Int, since: Date? = nil,
                      onAnswer: @escaping (SupportPromptState.Answer) -> Void,
                      onClosed: @escaping () -> Void) {
         guard panel == nil else { return }
@@ -253,7 +282,7 @@ enum SupportPanel {
         p.isOpaque = false
         p.hidesOnDeactivate = false
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        let host = NSHostingView(rootView: SupportPromptView(autoSwitches: autoSwitches, wifiOffOnLAN: wifiOffOnLAN))
+        let host = NSHostingView(rootView: SupportPromptView(autoSwitches: autoSwitches, wifiOffOnLAN: wifiOffOnLAN, since: since))
         p.contentView = host
         let size = host.fittingSize
         let visible = screen.visibleFrame  // card lands 12pt in from the top-right corner (= the insets)
@@ -264,7 +293,7 @@ enum SupportPanel {
         self.onAnswer = onAnswer
         self.onClosed = onClosed
         AccessibilityNotification.Announcement(
-            "LanGuard: \(autoSwitches.formatted()) automatic Wi-Fi switches you didn't have to make. Tip a coffee on Ko-fi? Options are in the LanGuard menu."
+            "LanGuard: \(autoSwitches.formatted()) automatic Wi-Fi switches\(SupportPromptView.sinceText(since).map { " since \($0)" } ?? "") you didn't have to make. Tip a coffee on Ko-fi? Options are in the LanGuard menu."
         ).post()
     }
 
@@ -331,6 +360,8 @@ enum SupportPanel {
 struct SupportPromptView: View {
     let autoSwitches: Int
     let wifiOffOnLAN: Int
+    /// Counting starts at the update that added the card: the title says since when (house rule: literally true).
+    var since: Date? = nil
     var settled = false  // start fully printed, no entry animation (screenshot renders)
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -348,8 +379,18 @@ struct SupportPromptView: View {
 
     private static let width: CGFloat = 340
     private static let radius: CGFloat = 18
+    /// "30 Nov", or "30 Nov 2026" when not this year.
+    static func sinceText(_ date: Date?, now: Date = Date()) -> String? {
+        guard let date else { return nil }
+        let sameYear = Calendar.current.isDate(date, equalTo: now, toGranularity: .year)
+        return date.formatted(sameYear ? .dateTime.day().month(.abbreviated) : .dateTime.day().month(.abbreviated).year())
+    }
+
     // True: only switches LanGuard made itself on a wired-link change are counted.
-    private var title: String { "\(autoSwitches.formatted()) switches you didn't have to make.\u{00A0}🎯" }  // no-break: 🎯 never wraps alone
+    private var title: String {
+        let since = Self.sinceText(self.since).map { " since \($0)" } ?? ""
+        return "\(autoSwitches.formatted()) switches\(since).\nNone you had to make.\u{00A0}🎯"
+    }  // no-break: 🎯 never wraps alone
 
     var body: some View {
         card

@@ -50,6 +50,7 @@ final class AccessoryWindows: NSObject, NSWindowDelegate {
 
 /// For the app target's Sparkle delegate: the hand-back guard of `AccessoryWindows`, for the update window.
 @MainActor public func keepUpdateWindowFront() { AccessoryWindows.shared.keepFront(nil) }
+@MainActor public func supportCardMakeWay() { SupportPrompt.snoozeIfShowing() }
 
 /// Own Settings window (MBX-16): `SettingsLink`/`openSettings` are unreliable in a menu-bar-only app.
 /// `NSTabViewController` keeps the tabs as toolbar icons; a SwiftUI `TabView` in a plain `NSWindow`

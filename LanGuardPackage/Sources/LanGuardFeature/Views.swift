@@ -13,6 +13,7 @@ public struct MenuContent: View {
         // Always first and always enabled while the helper exists: one click back to normal networking.
         if NetHelper.installed || NetHelper.state() != nil {
             Button {
+                SupportPrompt.switchStarted()
                 model.protection.panic()
             } label: {
                 Label("Restore Normal Networking (Panic)", systemImage: "exclamationmark.triangle")
