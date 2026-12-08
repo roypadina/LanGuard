@@ -24,34 +24,34 @@ enum GuideApp {
     }
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
-    static let reviewedFor = "1.4.3"
+    static let reviewedFor = "1.5.0"
 
     static let tour: [GuidePage] = [
-        GuidePage(tour: "menu-bar", introduced: "NEXT",
+        GuidePage(tour: "menu-bar", introduced: "1.5.0",
                   title: "LanGuard lives in the menu bar",
                   text: "Its icon shows LAN, Wi-Fi or paused. Click it for Settings…, Switch to Wi-Fi and Auto-Toggle Wi-Fi. LanGuard Guide in the same menu opens this guide again.",
                   picture: "The LanGuard menu open under its icon, with LanGuard Guide highlighted.", art: .menuBar),
-        GuidePage(tour: "follow-cable", introduced: "NEXT",
+        GuidePage(tour: "follow-cable", introduced: "1.5.0",
                   title: "Wi-Fi follows your cable",
                   text: "Plug in the LAN and Wi-Fi turns off once the LAN reaches the internet. Unplug it and Wi-Fi comes back on. Turn Wi-Fi on by hand and it stays on until the next unplug.",
                   picture: "A plugged-in LAN with Wi-Fi off, and an unplugged LAN with Wi-Fi on.", art: .followCable),
-        GuidePage(tour: "interfaces", introduced: "NEXT",
+        GuidePage(tour: "interfaces", introduced: "1.5.0",
                   title: "Choose which adapters count",
                   text: "Settings › Interfaces lists your wired adapters and your Wi-Fi. A checked wired adapter turns Wi-Fi off while its link is up. Virtual adapters, such as VPN or VM ones, start unchecked.",
                   picture: "Settings, Interfaces: a USB LAN adapter with its link up, an unchecked virtual adapter and the Wi-Fi.", art: .interfaces),
-        GuidePage(tour: "switch-to-wifi", introduced: "NEXT",
+        GuidePage(tour: "switch-to-wifi", introduced: "1.5.0",
                   title: "Switch to Wi-Fi before you unplug",
                   text: "Choose Switch to Wi-Fi (Safe Unplug) in the menu or press its shortcut, ⌃⌥⇧⌘L by default. Wi-Fi turns on and, with protection on, traffic moves to it before Safe to unplug LAN shows. Press it again while plugged in to go back to LAN.",
                   picture: "The Safe to unplug LAN alert after a switch to Wi-Fi.", art: .switchToWiFi),
-        GuidePage(tour: "protection", introduced: "NEXT",
+        GuidePage(tour: "protection", introduced: "1.5.0",
                   title: "Keep connections alive",
                   text: "Optional: in Settings › Protection, click Install helper… (admin password once). With Protect connections on, open connections survive plugging and unplugging on networks where LAN and Wi-Fi share a router.",
                   picture: "Settings, Protection: Protect connections and Protect this network on, status On.", art: .protection),
-        GuidePage(tour: "panic", introduced: "NEXT",
+        GuidePage(tour: "panic", introduced: "1.5.0",
                   title: "One click back to normal networking",
                   text: "With the helper installed, Restore Normal Networking (Panic) sits at the top of the menu. It removes everything protection added. Re-Enable Connection Protection in the same menu turns it back on.",
                   picture: "The menu with Restore Normal Networking (Panic) at the top.", art: .panic),
-        GuidePage(tour: "settings", introduced: "NEXT",
+        GuidePage(tour: "settings", introduced: "1.5.0",
                   title: "Make it yours in Settings",
                   text: "In Settings › Switching, click the shortcut to record your own, and turn banners, the progress window and the “Safe to unplug” alert on or off. Settings › General has Open at Login and the menu bar icon style.",
                   picture: "Settings, General: Auto-toggle Wi-Fi, Open at Login and the menu bar icon styles.", art: .settings)
@@ -60,7 +60,7 @@ enum GuideApp {
     /// What's New pages, one per feature worth showing after an update. The adoption release starts with the
     /// standard page that points existing users at the tour.
     static let news: [GuidePage] = [
-        GuidePage(news: "guide", introduced: "NEXT",
+        GuidePage(news: "guide", introduced: "1.5.0",
                   title: "New: the LanGuard Guide",
                   text: "A short guide walks through the menu, Switch to Wi-Fi, connection protection and Panic. Open it any time from LanGuard Guide in the menu, in About or in Settings › General.",
                   picture: "The first page of the LanGuard Guide.", art: .menuBar, guide: "menu-bar")
