@@ -30,4 +30,6 @@ Transitions: 0.2 s crossfade between scenes; captions fade old 0–0.12 s / new 
 Poster: frame 135 (t = 4.5 s, menu open, Switch to Wi-Fi highlighted).
 Render: `./render.sh` (swiftc: kit + stubs + scene + real MenuIcon.swift; 30 fps frames; encode). Never launches LanGuard or its
 helper and runs no network command: everything is drawn into bitmaps.
-Known limit: the alert renders in its inactive look (grey OK button), since an offscreen NSAlert window is never key.
+Known limits: the alert renders in its inactive look (grey OK button), since an offscreen NSAlert window is never key (a runtime
+subclass answering the key-appearance selectors crashed). The progress window uses the kit's standard window chrome (close plus two
+dimmed buttons); the real `ProgressPanel` is a utility panel with a close button only.
