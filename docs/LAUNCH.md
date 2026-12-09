@@ -13,7 +13,7 @@ free, open-source macOS menu-bar utility. Copy blocks are ready to paste.
 ## 0. Pre-launch checklist (do these first)
 
 - [ ] **Upload the social preview** — GitHub repo → Settings → General → Social preview → upload `docs/social-preview.png` (1280×640). Makes every shared link unfurl branded.
-- [ ] **Record a demo GIF** (the #1 missing asset). Shot list: app in menu bar (Wi-Fi state) → plug in Ethernet → indicator flips to `LAN` + a "Wi-Fi off" banner → open the menu showing status → unplug → Wi-Fi comes back. ~8–10s, ~1200px wide, <5MB, looping. Tools: **Kap** or QuickTime + Gifski. Put it at the top of the README and reuse on PH/Reddit/socials.
+- [x] **Demo GIF**: rendered offscreen by `docs/demo/render.sh` (storyboard in `docs/demo/storyboard.md`): plug in → LAN + "Wi-Fi off" banner → menu → Switch to Wi-Fi (Safe Unplug) → "Safe to unplug LAN" → unplug. Also the site MP4 (`MP4=… WEBP=… ./render.sh`).
 - [ ] **Add Settings screenshots** (per-interface picker w/ the `virtual` badge, indicator styles) to the README.
 - [ ] **Pre-age accounts** — Product Hunt requires the account be **2+ weeks old**; Reddit subs often need ~100+ karma. Create/warm these now if needed.
 - [x] **SHA-256** is published in the v1.0.0 release body (`4070b8ee…8ddd8e`) so people can verify the download.

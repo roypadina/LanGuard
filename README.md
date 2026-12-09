@@ -27,7 +27,7 @@ brew install --cask roypadina/tap/languard
 
 <br>
 
-<img src="docs/demo.gif" alt="LanGuard in action: when the wired LAN link goes active the menu-bar indicator flips to LAN and Wi-Fi powers off; when it goes inactive the indicator returns to Wi-Fi and Wi-Fi comes back on." width="720">
+<img src="docs/demo.gif" alt="LanGuard in action: plugging in the LAN flips the menu-bar item to LAN and turns Wi-Fi off; Switch to Wi-Fi (Safe Unplug) in the menu turns Wi-Fi on, moves traffic over and shows Safe to unplug LAN; unplugging flips the item back to Wi-Fi." width="720">
 
 <sub><i>Wired link goes up → indicator flips to <b>LAN</b> and Wi-Fi powers off · link goes down → back to <b>Wi-Fi</b>.</i></sub>
 
