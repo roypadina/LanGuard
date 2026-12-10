@@ -97,10 +97,10 @@ final class GuideStateTests: XCTestCase {
         XCTAssertEqual(plan(beta, "0.8.0"), .nothing)
     }
 
-    func test_11_settingOff_12_loginLaunch_13_skip() {
+    func test_11_oldSettingOffIgnored_12_loginLaunch_13_skip() {
         let off = store(seen: "0.4.0")
-        off.autoShowNews = false
-        XCTAssertEqual(plan(off, "0.8.0"), .nothing)
+        off.defaults.set(false, forKey: "guide.autoShowNews")  // left by the Settings switch removed in 1.1.4
+        if case let .news(pages, _) = plan(off, "0.8.0") { XCTAssertEqual(pages.count, 4) } else { XCTFail("What's New is always on") }
         XCTAssertEqual(GuideSchedule.pendingNews(off, news: news, current: "0.8.0").count, 4)  // the menus' "New" badge
         let manual = GuideSchedule.manual(off, news: news, current: "0.8.0")
         XCTAssertEqual(manual.pages.count, 4)

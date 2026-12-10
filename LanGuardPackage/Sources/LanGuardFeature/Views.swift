@@ -272,7 +272,6 @@ struct ConfigView: View {
             }
 
             Section {
-                GuideSettingsToggle()
                 Button("LanGuard Guide") { GuideWindow.showTour() }
                     .help("A short tour of what LanGuard does")
             }
