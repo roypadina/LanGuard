@@ -1,4 +1,4 @@
-// GuideKit 1.1.2 — vendored from finalize-app-release/references/guide-kit. Do not edit here.
+// GuideKit 1.1.4 — vendored from finalize-app-release/references/guide-kit. Do not edit here.
 // The guide + What's New window and launcher (AppKit + SwiftUI). Identical in every app: names only the kit's own
 // types and the app's `GuideApp`, `GuideArt` and `GuidePicture` (GuideContent.swift). No app code here.
 import OSLog
@@ -173,10 +173,12 @@ enum GuideLauncher {
     /// A launch planned an automatic open (the tour or What's New); at most one per launch.
     private(set) static var openedThisLaunch = false
     /// When the guide last opened by itself, so the app's support card can stay away from that moment.
-    private(set) static var openedAt: Date?
+    private(set) static var openedAt: Date? { didSet { store.autoOpenedAt = openedAt } }
     /// The support card's guard: quiet for a day after the guide opened by itself (apps run for weeks, and the
     /// usual relaunch is an update, which is when What's New opens).
-    static func quietForSupport(now: Date = Date()) -> Bool { openedAt.map { now.timeIntervalSince($0) < 86_400 } ?? false }
+    static func quietForSupport(now: Date = Date()) -> Bool {
+        store.autoOpenedAt.map { abs(now.timeIntervalSince($0)) < 86_400 } ?? false  // abs: a clock set back can't stretch it
+    }
     private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "GuideKit", category: "guide")
 
     /// The system started this launch as a login item (the launch Apple event says so). Read it while the app finishes
@@ -227,17 +229,6 @@ enum GuideLauncher {
             let name = String(describing: type(of: owner))  // Sparkle's update and permission windows: SU…, SPU…
             return name.hasPrefix("SU") || name.hasPrefix("SPU")
         }
-    }
-}
-
-/// Settings › General: off = nothing opens after updates; the pages wait in the menus.
-struct GuideSettingsToggle: View {
-    @State private var on = GuideLauncher.store.autoShowNews
-
-    var body: some View {
-        Toggle("Show What's New after updates", isOn: $on)
-            .onChange(of: on) { _, value in GuideLauncher.store.autoShowNews = value }
-            .help("Open What's New by itself after an update that brings new features")
     }
 }
 

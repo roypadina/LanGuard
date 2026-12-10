@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-10
+
+### Changed
+- What's New after updates is always on; the Settings switch is gone.
+
+### Fixed
+- After the Guide or What's New opens by itself, the support card stays away for a day, also across a relaunch.
+
 ## [1.5.0] - 2026-12-08
 
 ### Added
