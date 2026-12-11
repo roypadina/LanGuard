@@ -44,6 +44,7 @@ brew install --cask roypadina/tap/languard
 - [Usage](#usage)
 - [How it works](#how-it-works)
 - [Is it safe?](#is-it-safe)
+- [Privacy](#privacy)
 - [FAQ](#faq)
 - [Uninstall](#uninstall)
 - [Reporting a bug](#reporting-a-bug)
@@ -73,7 +74,7 @@ manually flip Wi-Fi back on while docked, it stays on until you next unplug.
 | 🧭 **Configurable indicator** | Menu-bar shows `LAN` / `Wi-Fi` / `Off` — icon only, icon + label, or label only. |
 | ⏸️ **Master switch** | Pause all automatic toggling from the menu. |
 | 🚀 **Open at Login** | Off until you turn it on (Welcome or Settings). Self-healing login item — re-registers if the app moves; Settings offers a button to Login Items if macOS needs approval. |
-| 🔐 **No admin by default** | Wi-Fi power via CoreWLAN, link state via SystemConfiguration, no network calls of its own besides a daily update check. Only the optional Connection Protection installs a root helper (one admin prompt). |
+| 🔐 **No admin by default** | Wi-Fi power via CoreWLAN, link state via SystemConfiguration, network calls only for the daily update check, one anonymous usage report a day (you can turn it off; see [Privacy](#privacy)) and a bug report or feature request when you send one. Only the optional Connection Protection installs a root helper (one admin prompt). |
 
 > **Menu-bar indicator** (icon + label style):
 >
@@ -216,8 +217,7 @@ networking falls back to normal. To turn protection off, use the Settings switch
 Fair question — it toggles your network and launches at login. Here's the honest picture:
 
 - **Open source (MIT).** Every line is in this repo; read or build it yourself.
-- **No network calls of its own except a daily update check, which downloads the release feed from
-  github.com and sends nothing about you. No ads, no analytics, no tracking.** It uses local macOS
+- **Network calls: a daily update check (downloads the release feed from github.com and sends nothing about you), one anonymous usage report a day that you can turn off (see [Privacy](#privacy)), and a bug report or feature request when you send one. No ads, no tracking.** It uses local macOS
   networking APIs (CoreWLAN, SystemConfiguration). The only external tools it ever runs are
   read-only `ifconfig` (a link-state fallback) and a one-time `launchctl` to remove the legacy
   LaunchAgent — never `networksetup`, never with elevated privileges.
@@ -227,6 +227,21 @@ Fair question — it toggles your network and launches at login. Here's the hone
   (or clear quarantine with the `xattr` command above). Notarization needs a paid Apple Developer ID;
   it's on the roadmap. If you'd rather not trust a prebuilt binary, **build from source**.
 - Each release ships a **SHA-256** for the download so you can verify it.
+
+## Privacy
+
+**Usage data (on by default).** Once a day LanGuard sends one anonymous report, so I can see which versions and features are used and what to fix next. The report never holds network names, addresses, adapter names, your shortcut or anything that identifies you. It holds:
+
+- a random ID made on your Mac (not tied to you, your Mac or your Apple ID), the day, the app version and build, the macOS major version (for example 27), Apple Silicon or Intel, and your language;
+- how long ago LanGuard was installed, in ranges (0, 1, 2–7, 8–30, 31–90, 91+ days);
+- which settings are on: booleans, choices and count ranges (0, 1–2, 3–5, 6–10, 11+), such as auto-toggle on/off, the menu-bar icon style, whether connection protection and its helper are on, and how many networks and adapters you use ([the full list](LanGuardPackage/Sources/LanGuardFeature/FeedbackPrompt.swift), `usageSettings()`);
+- counts since the last report: automatic Wi-Fi switches each way, Switch to Wi-Fi, safe-to-unplug, Back to LAN and Panic uses, and which button you chose on the feedback and Ko-fi cards.
+
+The complete list of fields is one function: `UsageData.report` in [UsageData.swift](LanGuardPackage/Sources/LanGuardFeature/UsageData.swift). The report goes through a small relay I run on Cloudflare, which keeps a copy and forwards it to [TelemetryDeck](https://telemetrydeck.com) (EU-hosted, built for privacy). Neither stores your IP address. The first report waits at least 24 hours after you install or update to a version that has the switch.
+
+**Turn it off:** Settings → General → Usage Data, or `defaults write com.roy.languard usageDataEnabled -bool false`. Off deletes the random ID and any counts not yet sent, and nothing more is sent.
+
+**Bug reports and feature requests** you send from the app go through the same relay and become public GitHub issues. They hold what you type, the app and Mac details shown under the checkbox (app and macOS version, Apple Silicon or Intel, auto-toggle on/off, wired link up or down and Wi-Fi on or off, connection protection state; ticked by default, untick to leave them out) and, only if you tick it and debug logging is on, the recent debug log with IP addresses, MAC addresses and your user name hidden. Source builds (without the release relay) open GitHub in your browser instead and send nothing.
 
 ## FAQ
 
@@ -265,10 +280,10 @@ Also remove it under **System Settings → General → Login Items** if it's sti
 
 ## Reporting a bug
 
-Hit something odd (Wi-Fi toggling when it shouldn't, etc.)? Turn on **Settings → Debug →
+Hit something odd (Wi-Fi toggling when it shouldn't, etc.)? Choose **Report a Bug…** in the menu-bar menu: it becomes a GitHub issue, no GitHub account needed (see [Privacy](#privacy)). With **Settings → Debug → Enable debug logging** on, you can attach the recent log in the same form. Or turn on **Settings → Debug →
 Enable debug logging**, reproduce it, then click **Reveal Logs in Finder** and attach
-`~/Library/Logs/LanGuard/languard.log` to your [issue](https://github.com/roypadina/LanGuard/issues).
-The log stays on your Mac and contains only interface names + toggle decisions (no personal data).
+`~/Library/Logs/LanGuard/languard.log` to your [issue](https://github.com/roypadina/LanGuard/issues). Check it first: it can hold IP and MAC addresses.
+The log stays on your Mac until you send it.
 
 ## Contributing
 
@@ -282,7 +297,7 @@ cd LanGuardPackage && swift test   # pure logic, no hardware needed
 
 ## Feature requests and contributions
 
-Have an idea for LanGuard? [Request a feature](https://github.com/roypadina/LanGuard/issues/new?template=feature_request.yml) and say what you're trying to do; that matters more than the exact feature. Found a bug? [Report it](https://github.com/roypadina/LanGuard/issues/new?template=bug_report.yml).
+Have an idea for LanGuard? Choose **Request a Feature…** in the menu-bar menu, or [request a feature](https://github.com/roypadina/LanGuard/issues/new?template=feature_request.yml) and say what you're trying to do; that matters more than the exact feature. Found a bug? [Report it](https://github.com/roypadina/LanGuard/issues/new?template=bug_report.yml).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 

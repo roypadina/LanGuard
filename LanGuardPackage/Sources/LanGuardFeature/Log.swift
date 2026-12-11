@@ -74,6 +74,23 @@ public enum Log {
         }
     }
 
+    /// The last lines of the log for a bug report, with addresses and the user name hidden.
+    public static func recentLog(lines: Int = 30) -> [String] {
+        guard let text = try? String(contentsOf: fileURL, encoding: .utf8) else { return [] }
+        return text.split(separator: "\n").suffix(lines).map { redact(String($0)) }
+    }
+
+    /// IPv4 addresses and MACs (they name the router and so the network), and the home folder's user name.
+    static func redact(_ line: String) -> String {
+        var s = line
+        for (pattern, with) in [(#"\b\d{1,3}(\.\d{1,3}){3}\b"#, "<ip>"),
+                                (#"\b([0-9A-Fa-f]{1,2}:){5}[0-9A-Fa-f]{1,2}\b"#, "<mac>"),
+                                (#"/Users/[^/\s]+"#, "/Users/<user>")] {
+            s = s.replacingOccurrences(of: pattern, with: with, options: .regularExpression)
+        }
+        return s
+    }
+
     /// Delete the current log and its backup.
     public static func clear() {
         queue.async {

@@ -50,4 +50,27 @@ final class ScreenshotRenderTests: XCTestCase {
         try pages(GuideApp.tour, "tour")
         try pages(GuideApp.news, "news", labels: GuideApp.news.map { GuidePageLabel(badge: GuideSchedule.badge($0, seen: "0").text) })
     }
+
+    /// Review renders of the feedback card, form and Settings › General (Usage Data): `RENDER_FEEDBACK=<dir> swift test --filter test_renderFeedback`.
+    func test_renderFeedback() throws {
+        guard let dir = ProcessInfo.processInfo.environment["RENDER_FEEDBACK"] else { throw XCTSkip("set RENDER_FEEDBACK=<dir> to render") }
+        try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        let app = FeedbackApp(name: "LanGuard", slug: "languard", repo: "roypadina/LanGuard", compiledEndpoint: "http://127.0.0.1:8787",
+                              diagnostics: { ["Auto-toggle: on", "Wired link: up · Wi-Fi: off", "Connection protection: on"] },
+                              supporterNote: "Tipped on Ko-fi? Add your Ko-fi name and your request goes to the front of my queue.")
+        UsageData.endpoint = { "http://127.0.0.1:8787" }
+        defer { UsageData.endpoint = { "" } }
+        for dark in [false, true] {
+            let mode = dark ? "dark" : "light"
+            let window = Color(nsColor: .windowBackgroundColor)
+            try render(FeedbackCardView(appName: "LanGuard", accent: Theme.accent, onAccent: Theme.onSignal).background(window),
+                       size: CGSize(width: 396, height: 250), to: "card-\(mode).png", dir: dir, dark: dark)
+            for kind in FeedbackKind.allCases {
+                let model = FeedbackFormModel(app: app, kind: kind)
+                if kind == .bug { model.title = "Wi-Fi stayed on after plugging in the dock"; model.details = "The LAN came up but Wi-Fi never turned off." }
+                try render(FeedbackForm(model: model).background(window), size: CGSize(width: 500, height: 470), to: "form-\(kind.rawValue)-\(mode).png", dir: dir, dark: dark)
+            }
+            try render(ConfigView(model: AppModel(), pane: .general), size: CGSize(width: 520, height: 420), to: "settings-general-\(mode).png", dir: dir, dark: dark)
+        }
+    }
 }

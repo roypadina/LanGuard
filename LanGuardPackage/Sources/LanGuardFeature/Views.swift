@@ -34,6 +34,16 @@ public struct MenuContent: View {
             Divider()
         }
 
+        if FeedbackPrompt.showing {  // the feedback card is mouse-only too; same four answers here
+            Section("Feedback for LanGuard") {
+                Button("Report a Bug…") { FeedbackCardPanel.answer(.report(.bug)) }
+                Button("Request a Feature…") { FeedbackCardPanel.answer(.report(.feature)) }
+                Button("Not Now") { FeedbackCardPanel.answer(.notNow) }
+                Button("Don't Ask Again") { FeedbackCardPanel.answer(.never) }
+            }
+            Divider()
+        }
+
         Text(model.statusLine)
         Text("Protection: \(model.protection.status)")
         if let status = model.handover.status { Text(status) }
@@ -78,6 +88,16 @@ public struct MenuContent: View {
             // shortcut: "New" in the title, as a SwiftUI menu badge isn't verified to render here; try .badge if it matters.
             Button(GuideLauncher.hasPendingNews ? "What's New in LanGuard · New" : "What's New in LanGuard") { GuideWindow.showNews() }
         }
+
+        if #available(macOS 15, *) {  // hold ⌥: preview the feedback card without recording an ask
+            Button(FeedbackKind.bug.menuTitle) { FeedbackWindow.show(.bug) }
+                .modifierKeyAlternate(.option) {
+                    Button("Show Feedback Prompt Now") { FeedbackPrompt.present(record: false) }
+                }
+        } else {
+            Button(FeedbackKind.bug.menuTitle) { FeedbackWindow.show(.bug) }
+        }
+        Button(FeedbackKind.feature.menuTitle) { FeedbackWindow.show(.feature) }
 
         if #available(macOS 15, *) {  // hold ⌥: preview the support card without recording an ask
             Button("Support on Ko-fi ☕") { NSWorkspace.shared.open(AboutInfo.koFi) }
@@ -214,6 +234,7 @@ struct ConfigView: View {
     @ObservedObject var model: AppModel
     @ObservedObject private var recorder = ShortcutRecorder.shared
     @State private var tick: Int = 0
+    @State private var usageData = UsageData.enabled
     let pane: Pane
 
     /// One pane per tab of `SettingsWindow`; the raw value is the tab label and window title.
@@ -275,7 +296,19 @@ struct ConfigView: View {
                 Button("LanGuard Guide") { GuideWindow.showTour() }
                     .help("A short tour of what LanGuard does")
             }
+
+            if !UsageData.endpoint().isEmpty {  // builds without a relay send nothing, so no switch either
+                Section {
+                    Toggle("Share anonymous usage data", isOn: $usageData)
+                        .onChange(of: usageData) { _, on in UsageData.enabled = on }
+                } header: {
+                    Text("Usage Data")
+                } footer: {
+                    Text("Once a day: app version, macOS version, which settings are on and counts such as automatic switches, with a random ID that isn't tied to you or your Mac. Never network names, addresses, adapter names or your shortcut. Turning this off deletes the ID.")
+                }
+            }
         }
+        .onAppear { usageData = UsageData.enabled }
     }
 
     // MARK: Interfaces
