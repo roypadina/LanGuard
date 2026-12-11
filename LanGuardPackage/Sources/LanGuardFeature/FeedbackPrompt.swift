@@ -31,7 +31,7 @@ enum FeedbackPrompt {
                  "Wired link: \(model.engine.wiredUp ? "up" : "down") · Wi-Fi: \(model.engine.wifiOn ? "on" : "off")",
                  "Connection protection: \(NetHelper.installed ? (model.settings.protectionEnabled ? "on" : "helper installed, off") : "helper not installed")"]
             },
-            recentLog: { Log.recentLog() },
+            recentLog: { Log.isEnabled ? Log.recentLog() : [] },
             present: { AccessoryWindows.shared.show($0) },
             supporterNote: "Tipped on Ko-fi? Add your Ko-fi name and your request goes to the front of my queue.",
             onBugSent: { bugSent() })
