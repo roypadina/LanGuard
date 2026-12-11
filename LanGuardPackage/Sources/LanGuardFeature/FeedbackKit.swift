@@ -36,7 +36,7 @@ enum FeedbackKind: String, Codable, CaseIterable {
         self == .bug ? "Something not working as it should? Describe it and I'll look into it."
                      : "Missing something? Describe what you're trying to do. Good ideas usually ship fast."
     }
-    var titlePrompt: String { self == .bug ? "Short summary, like “Alert didn't show for Zoom meetings”" : "Short summary of the idea" }
+    var titlePrompt: String { self == .bug ? "Short summary of the problem" : "Short summary of the idea" }
     var detailsPrompt: String {
         self == .bug ? "What happened, and what did you expect instead? Steps to make it happen again help a lot."
                      : "What are you trying to do, and what would you like the app to do?"

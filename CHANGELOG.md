@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The bug report's title hint no longer shows another app's example.
+
 ## [1.6.0] - 2026-12-11
 
 ### Added
