@@ -116,6 +116,7 @@ public final class Handover: ObservableObject {
                 }
             }
             self.status = moved ? "Safe to unplug LAN" : "Wi-Fi connected"
+            if moved { Usage.count("safeToUnplug") }
             ProgressPanel.close()
             self.popup(moved ? "Safe to unplug LAN" : "Wi-Fi connected",
                 moved ? "Traffic now goes over Wi-Fi. Unplugging the LAN won't drop any connection."

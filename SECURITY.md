@@ -13,6 +13,5 @@ and the report disclosed, with credit unless you prefer otherwise.
 
 ## Scope
 
-LanGuard needs no special privileges for its core feature (the optional Connection Protection installs a root helper), runs entirely on-device, and makes no network
-connections of its own. Relevant areas: Wi-Fi power control (CoreWLAN), login-item
+LanGuard needs no special privileges for its core feature (the optional Connection Protection installs a root helper), runs on-device, and makes network connections only for the update feed on GitHub and, in release builds, the feedback/usage relay (see README, Privacy). Relevant areas: Wi-Fi power control (CoreWLAN), login-item
 registration (SMAppService), and removal of the legacy LaunchAgent.

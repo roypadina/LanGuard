@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-11
+
+### Added
+- **Report a Bug…** and **Request a Feature…** in the menu: write it in the app and it becomes a GitHub issue, no GitHub account needed. You choose whether to include the app and Mac details (versions, auto-toggle, link and Wi-Fi state, protection state) and, with debug logging on, the recent log (IPv4 addresses, MAC addresses and your user name are hidden).
+- Now and then, after a dock settles, a small card asks whether anything is broken or missing. "Don't Ask Again" stops it for good.
+- Anonymous usage data, sent once a day (app and macOS version, which settings are on, counts such as automatic switches). Turn it off in Settings → General → Usage Data. Details in the README.
+
+### Changed
+- After you send a bug report, the Ko-fi card waits until the next version or 30 days.
+- Tipped on Ko-fi? Add your Ko-fi name to a feature request and it goes to the front of the queue.
+
 ## [1.5.1] - 2026-12-10
 
 ### Changed

@@ -10,6 +10,13 @@ cd "$(dirname "$0")/.."
 xcodebuild -workspace LanGuard.xcworkspace -scheme LanGuard -configuration Release \
   -destination 'generic/platform=macOS' -derivedDataPath build build
 APP=build/Build/Products/Release/LanGuard.app
+# Relay for Report a Bug + usage data: release builds only, never committed, so forks and source builds post nowhere.
+if [ -n "${FEEDBACK_ENDPOINT:-}" ]; then
+  case "$FEEDBACK_ENDPOINT" in https://*) ;; *) echo "FEEDBACK_ENDPOINT must start with https://" >&2; exit 1;; esac
+  /usr/libexec/PlistBuddy -c "Set :FeedbackEndpoint '$FEEDBACK_ENDPOINT'" "$APP/Contents/Info.plist" 2>/dev/null \
+    || /usr/libexec/PlistBuddy -c "Add :FeedbackEndpoint string '$FEEDBACK_ENDPOINT'" "$APP/Contents/Info.plist"
+fi
+echo "FeedbackEndpoint: ${FEEDBACK_ENDPOINT:-none (reports open GitHub in the browser, no usage data)}"
 ID="${LANGUARD_SIGN_IDENTITY:-}"
 if [ -z "$ID" ] && security find-identity -v -p codesigning | grep -q "KeyLayoutSwitcher Dev"; then
   ID="KeyLayoutSwitcher Dev"

@@ -14,7 +14,7 @@ enum GuideApp {
     /// Other windows the guide waits for: Welcome, the Ko-fi card, a shortcut being recorded, an alert (Switch to
     /// Wi-Fi's) or a sheet. Not `handover.status`: it stays set after a finished switch.
     static var isBusy: Bool {
-        WelcomeWindow.isShowing || SupportPrompt.showing || ShortcutRecorder.shared.recording
+        WelcomeWindow.isShowing || SupportPrompt.showing || FeedbackPrompt.showing || ShortcutRecorder.shared.recording
             || NSApp.modalWindow != nil
             || NSApp.windows.contains { $0.attachedSheet != nil }
     }
@@ -24,7 +24,7 @@ enum GuideApp {
     }
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
-    static let reviewedFor = "1.5.1"
+    static let reviewedFor = "1.6.0"
 
     static let tour: [GuidePage] = [
         GuidePage(tour: "menu-bar", introduced: "1.5.0",

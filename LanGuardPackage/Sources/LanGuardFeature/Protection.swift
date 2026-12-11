@@ -113,6 +113,7 @@ public final class Protection: ObservableObject {
 
     /// PANIC menu item. Sticky until `rearm()`.
     public func panic() {
+        Usage.count("panic")
         // Not on `queue`: a reconcile stuck in a helper call must never block panic (gate-2 #3).
         DispatchQueue.global(qos: .userInitiated).async {
             let ok = NetHelper.panic()

@@ -114,6 +114,7 @@ public final class AppModel: ObservableObject {
         LegacyCleanup.run()
         Notifier.requestAuthorization()
         SupportPrompt.start()
+        MainActor.assumeIsolated { FeedbackPrompt.configure(model: self) }
 
         // Self-heal an enabled login item (moved bundle / lost registration). No launch-time alerts:
         // opting in and approving it in System Settings happen in `LaunchAtLoginToggle`.
@@ -157,6 +158,7 @@ public final class AppModel: ObservableObject {
         guard engine.wiredUp else { return }
         SupportPrompt.switchStarted()
         if handover.switchedToWiFi { return backToLAN() }
+        Usage.count("switchToWiFi")
         let wifi = InterfaceCatalog.wifi().map(\.bsdName).filter { settings.wifiEnabled($0) }
         handover.toWiFi(wifi, wired: engine.activeWired)
     }
@@ -165,6 +167,7 @@ public final class AppModel: ObservableObject {
     /// off the usual make-before-break way (Handover.toLAN).
     public func backToLAN() {
         Log.write("backToLAN")
+        Usage.count("backToLAN")
         handover.reset()
         protection.reconcile()
         if settings.autoEnabled { engine.reapply() }

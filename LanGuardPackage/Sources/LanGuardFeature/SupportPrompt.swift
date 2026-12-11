@@ -17,7 +17,7 @@ private func dyn(light: NSColor, dark: NSColor, hcLight: NSColor? = nil, hcDark:
 }
 
 /// The card's colours (MeetAlert's Theme values; LanGuard has no theme file).
-private enum Theme {
+enum Theme {
     /// Card base tint over .regularMaterial. Navy-ink, not neutral black.
     static let ink = dyn(light: NSColor(red: 1.00, green: 1.00, blue: 1.00, alpha: 0.45),
                          dark: NSColor(red: 0.05, green: 0.07, blue: 0.13, alpha: 0.55))
@@ -27,6 +27,9 @@ private enum Theme {
                           hcDark: NSColor(red: 1.00, green: 0.53, blue: 0.51, alpha: 1))  // #FF8783
     /// Ink text on the bright dark-mode fill, white on the deep light-mode fill.
     static let onSignal = dyn(light: .white, dark: NSColor(red: 0.05, green: 0.07, blue: 0.13, alpha: 1))
+    /// Fill of the feedback card's main buttons: deep blue / bright blue, both ≥ 4.5:1 against `onSignal`.
+    static let accent = dyn(light: NSColor(red: 0.12, green: 0.38, blue: 0.75, alpha: 1),  // #1F61BF
+                            dark: NSColor(red: 0.43, green: 0.66, blue: 1.00, alpha: 1))   // #6EA8FF
 }
 
 /// Ko-fi ask bookkeeping (UserDefaults → supportPrompt, JSON). The rules live here, pure, so tests can
@@ -133,6 +136,7 @@ enum SupportPrompt {
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
                 defaults.set(defaults.integer(forKey: Keys.autoSwitches) + 1, forKey: Keys.autoSwitches)
+                UsageData.count(wifiOff ? "autoToLAN" : "autoToWiFi")
                 guard wifiOff else { return }
                 defaults.set(defaults.integer(forKey: Keys.wifiOffOnLAN) + 1, forKey: Keys.wifiOffOnLAN)
                 chance?.cancel()
@@ -144,6 +148,7 @@ enum SupportPrompt {
     /// LanGuard's own UI (Settings, About, Welcome) opening over an unanswered card snoozes it.
     static func snoozeIfShowing() {
         if showing { SupportPanel.respond(.snooze); SupportPanel.close() }
+        if FeedbackPrompt.showing { FeedbackCardPanel.answer(.notNow) }  // the feedback card counts the same way
     }
 
     /// One try per switch: wait for the network to settle, then ask once nothing is in the way.
@@ -153,7 +158,7 @@ enum SupportPrompt {
         // Not now: Settings/Welcome open, a hand-over running, nobody at the desk, not settled (typing, a menu open) or on a call — retry.
         while !Task.isCancelled, Date() < deadline {
             let windowOpen = NSApp.windows.contains { $0.isVisible && $0.canBecomeMain }
-            if !showing, !windowOpen, AppModel.shared.handover.status == nil, !isAway(), settled(),
+            if !showing, !FeedbackPrompt.showing, !windowOpen, AppModel.shared.handover.status == nil, !isAway(), settled(),
                !GuideWindow.isShowing, !GuideLauncher.quietForSupport(now: Date()) {
                 return ask()
             }
@@ -165,9 +170,14 @@ enum SupportPrompt {
         let now = Date()
         var state = defaults.data(forKey: Keys.state)
             .flatMap { try? JSONDecoder().decode(SupportPromptState.self, from: $0) } ?? SupportPromptState()
-        guard let installDate = defaults.object(forKey: Keys.installDate) as? Date,
-              state.mayAsk(now: now, installDate: installDate,
-                           autoSwitches: defaults.integer(forKey: Keys.autoSwitches), appVersion: appVersion)
+        guard let installDate = defaults.object(forKey: Keys.installDate) as? Date else { return }
+        let autoSwitches = defaults.integer(forKey: Keys.autoSwitches)
+        // Feedback card first (it asks for words, not money); the two cards stay ≥ 14 days apart.
+        if FeedbackPrompt.askIfAllowed(now: now, installDate: installDate, uses: autoSwitches,
+                                       otherCardShownAt: state.shownAt.max()) { return }
+        if let shown = FeedbackPrompt.state.shownAt.max(), now < shown.addingTimeInterval(14 * SupportPromptState.day) { return }
+        if FeedbackPrompt.state.holdsSupportAsk(now: now, appVersion: appVersion) { return }
+        guard state.mayAsk(now: now, installDate: installDate, autoSwitches: autoSwitches, appVersion: appVersion)
         else { return }
         state.recordShown(now)
         save(state)
@@ -176,7 +186,7 @@ enum SupportPrompt {
 
     /// `record: false` = the ⌥ menu preview: shows the real card but never touches the ask bookkeeping.
     static func present(record: Bool = true) {
-        guard !showing else { return }
+        guard !showing, !FeedbackPrompt.showing else { return }
         showing = true
         SupportPanel.show(autoSwitches: defaults.integer(forKey: Keys.autoSwitches),
                           wifiOffOnLAN: defaults.integer(forKey: Keys.wifiOffOnLAN),
@@ -184,6 +194,8 @@ enum SupportPrompt {
                           onAnswer: { answer in
                               if answer == .support { NSWorkspace.shared.open(AboutInfo.koFi) }
                               guard record else { return }
+                              let name = switch answer { case .support: "supportCard_tip"; case .snooze: "supportCard_snooze"; case .never: "supportCard_never" }
+                              UsageData.count(name)
                               var state = defaults.data(forKey: Keys.state)
                                   .flatMap { try? JSONDecoder().decode(SupportPromptState.self, from: $0) } ?? SupportPromptState()
                               state.record(answer, now: Date(), appVersion: appVersion)
@@ -222,7 +234,7 @@ enum SupportPrompt {
     }
 
     /// Seconds since the last input (or since the last key press), from the hardware's view.
-    private static func idleSeconds(_ type: CGEventType = CGEventType(rawValue: ~0)!) -> TimeInterval {
+    static func idleSeconds(_ type: CGEventType = CGEventType(rawValue: ~0)!) -> TimeInterval {
         CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: type)
     }
 
@@ -238,7 +250,7 @@ enum SupportPrompt {
     }
 
     /// Some app is recording from the default input device (a call, a dictation). No permission needed.
-    private static func micInUse() -> Bool {
+    static func micInUse() -> Bool {
         var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultInputDevice,
                                                  mScope: kAudioObjectPropertyScopeGlobal,
                                                  mElement: kAudioObjectPropertyElementMain)
