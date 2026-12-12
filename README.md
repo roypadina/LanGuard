@@ -234,6 +234,7 @@ Fair question — it toggles your network and launches at login. Here's the hone
 
 - a random ID made on your Mac (not tied to you, your Mac or your Apple ID), the day, the app version and build, the macOS major version (for example 27), Apple Silicon or Intel, and your language;
 - how long ago LanGuard was installed, in ranges (0, 1, 2–7, 8–30, 31–90, 91+ days);
+- which of my other apps are installed on this Mac: only their names, checked against a fixed list of my apps (for example MeetAlert or PullPing);
 - which settings are on: booleans, choices and count ranges (0, 1–2, 3–5, 6–10, 11+), such as auto-toggle on/off, the menu-bar icon style, whether connection protection and its helper are on, and how many networks and adapters you use ([the full list](LanGuardPackage/Sources/LanGuardFeature/FeedbackPrompt.swift), `usageSettings()`);
 - counts since the last report: automatic Wi-Fi switches each way, Switch to Wi-Fi, safe-to-unplug, Back to LAN and Panic uses, and how the feedback and Ko-fi cards were answered.
 

@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 // Kit file: no app types. Anonymous usage data: ONE report per install per day, holding counters since the last
 // report plus a settings snapshot of booleans/enums. No per-action events, no free text, no calendar data,
@@ -119,6 +119,7 @@ enum UsageData {
             "installAge": installAge(installDate, now: now),
             "settings": settings,
             "counts": counts,
+            "otherApps": otherApps(),
         ]
     }
 
@@ -126,6 +127,21 @@ enum UsageData {
         guard let installDate else { return "?" }
         let days = Int(now.timeIntervalSince(installDate) / 86400)
         return switch days { case ..<1: "0"; case 1: "1"; case 2...7: "2-7"; case 8...30: "8-30"; case 31...90: "31-90"; default: "91+" }
+    }
+
+    /// Roy's apps, bundle id -> report slug. Keep in sync with PADINA_APPS in app-feedback-relay's worker.js.
+    static let padinaApps = [
+        "com.padina.agentreminders": "agentreminders", "com.roy.agentsmonitor": "agentsmonitor",
+        "com.padina.agents-session-hopper": "agentssessionhopper", "com.padina.keycut": "keycut", "com.roy.languard": "languard",
+        "com.royp.MaccyPlus": "maccyplus", "com.roy.meetalert": "meetalert", "com.padina.ntfybar": "ntfybar",
+        "com.roypadina.ObsidianVaultGitWatcher": "obsidianvaultgitwatcher", "com.padina.pullping": "pullping",
+        "com.roypadina.SmartHiddenBar": "smarthiddenbar", "com.padina.vaultbar": "vaultbar", "com.padina.window-organizer": "windoworganizer",
+    ]
+
+    /// Which of Roy's other apps are on this Mac: only the fixed ids above are looked up (Launch Services, works sandboxed).
+    static func otherApps() -> [String] {
+        padinaApps.filter { $0.value != slug && NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.key) != nil }
+            .map(\.value).sorted()
     }
 
     private static func installID() -> String {

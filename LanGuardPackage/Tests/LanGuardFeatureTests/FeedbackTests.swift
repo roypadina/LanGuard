@@ -89,7 +89,7 @@ final class UsageDataTests: XCTestCase {
         let report = UsageData.report(installDate: Date(timeIntervalSinceNow: -10 * 86400), settings: settings,
                                       counts: ["autoToLAN": 3], now: Date())
         XCTAssertEqual(Set(report.keys), ["app", "install", "day", "version", "build", "os", "arch", "lang",
-                                          "installAge", "settings", "counts"])
+                                          "installAge", "settings", "counts", "otherApps"])
         XCTAssertEqual(Set(settings.keys), ["autoToggle", "launchAtLogin", "menuIcon", "bannerToLAN", "bannerToWiFi",
                                             "progressPopup", "safeToUnplugAlert", "customShortcut", "protection",
                                             "helperInstalled", "protectedNetworks", "wiredTriggers", "virtualTriggers",
