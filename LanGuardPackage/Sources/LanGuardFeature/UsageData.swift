@@ -131,7 +131,7 @@ enum UsageData {
 
     /// Roy's apps, bundle id -> report slug. Keep in sync with PADINA_APPS in app-feedback-relay's worker.js.
     static let padinaApps = [
-        "com.padina.agentreminders": "agentreminders", "com.roy.agentsmonitor": "agentsmonitor",
+        "com.padina.agentreminders": "agentreminders", "com.padina.agentsmessager": "agentsmessager", "com.roy.agentsmonitor": "agentsmonitor",
         "com.padina.agents-session-hopper": "agentssessionhopper", "com.padina.keycut": "keycut", "com.roy.languard": "languard",
         "com.royp.MaccyPlus": "maccyplus", "com.roy.meetalert": "meetalert", "com.padina.ntfybar": "ntfybar",
         "com.roypadina.ObsidianVaultGitWatcher": "obsidianvaultgitwatcher", "com.padina.pullping": "pullping",
