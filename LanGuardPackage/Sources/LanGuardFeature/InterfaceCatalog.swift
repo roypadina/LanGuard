@@ -9,13 +9,25 @@ public struct NetInterface: Identifiable, Hashable, Sendable {
     /// Bridge / VPN / VM / tunnel adapter — these are off-by-default as triggers
     /// so a virtual NIC (e.g. VMware vmnet) can't pin Wi-Fi off forever.
     public let isVirtual: Bool
+    /// The service name in System Settings > Network (the user may have renamed it).
+    public let serviceName: String?
     public var id: String { bsdName }
 
-    public init(bsdName: String, displayName: String, isWiFi: Bool, isVirtual: Bool = false) {
+    public init(bsdName: String, displayName: String, isWiFi: Bool, isVirtual: Bool = false,
+                serviceName: String? = nil) {
         self.bsdName = bsdName
         self.displayName = displayName
         self.isWiFi = isWiFi
         self.isVirtual = isVirtual
+        self.serviceName = serviceName
+    }
+
+    /// Short name for messages: the System Settings name, else the hardware name.
+    public var name: String { InterfaceCatalog.names(self).primary }
+    /// Settings row text, e.g. "Anker Adapter  (USB 10/100/1000 LAN, en8)".
+    public var label: String {
+        let n = InterfaceCatalog.names(self)
+        return n.hardware.map { "\(n.primary)  (\($0), \(bsdName))" } ?? "\(n.primary)  (\(bsdName))"
     }
 }
 
@@ -25,6 +37,7 @@ public enum InterfaceCatalog {
     /// All Ethernet + Wi-Fi hardware interfaces, classified.
     public static func all() -> [NetInterface] {
         guard let raw = SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] else { return [] }
+        let services = serviceNames()
         var out: [NetInterface] = []
         let wifiType = kSCNetworkInterfaceTypeIEEE80211 as String
         let ethType = kSCNetworkInterfaceTypeEthernet as String
@@ -34,14 +47,43 @@ public enum InterfaceCatalog {
             let type = SCNetworkInterfaceGetInterfaceType(iface) as String?
             let name = (SCNetworkInterfaceGetLocalizedDisplayName(iface) as String?) ?? bsd
             if type == wifiType {
-                out.append(NetInterface(bsdName: bsd, displayName: name, isWiFi: true))
+                out.append(NetInterface(bsdName: bsd, displayName: name, isWiFi: true,
+                                        serviceName: services[bsd]))
             } else if type == ethType {
                 out.append(NetInterface(bsdName: bsd, displayName: name, isWiFi: false,
-                                        isVirtual: isVirtual(bsdName: bsd, displayName: name)))
+                                        isVirtual: isVirtual(bsdName: bsd, displayName: name),
+                                        serviceName: services[bsd]))
             }
         }
         // Stable order by BSD name.
         return out.sorted { $0.bsdName < $1.bsdName }
+    }
+
+    /// BSD name -> network service name (System Settings > Network), enabled services first.
+    static func serviceNames() -> [String: String] {
+        guard let prefs = SCPreferencesCreate(nil, "LanGuard" as CFString, nil),
+              let all = SCNetworkServiceCopyAll(prefs) as? [SCNetworkService] else { return [:] }
+        var out: [String: String] = [:]
+        for svc in all.filter(SCNetworkServiceGetEnabled) + all.filter({ !SCNetworkServiceGetEnabled($0) }) {
+            guard let iface = SCNetworkServiceGetInterface(svc),
+                  let bsd = SCNetworkInterfaceGetBSDName(iface) as String?,
+                  let name = SCNetworkServiceGetName(svc) as String?, !name.isEmpty,
+                  out[bsd] == nil else { continue }
+            out[bsd] = name
+        }
+        return out
+    }
+
+    /// Pure (unit-tested). `primary` = the user's service name when set, else the hardware
+    /// name; `hardware` = the hardware name only when it differs from `primary`. Some
+    /// adapters' hardware name already ends in " (en2)" - that suffix is dropped.
+    public static func names(_ i: NetInterface) -> (primary: String, hardware: String?) {
+        var hw = i.displayName
+        if hw.hasSuffix(" (\(i.bsdName))") { hw = String(hw.dropLast(i.bsdName.count + 3)) }
+        guard let svc = i.serviceName?.trimmingCharacters(in: .whitespaces), !svc.isEmpty,
+              svc.caseInsensitiveCompare(hw) != .orderedSame,
+              svc.caseInsensitiveCompare(i.displayName) != .orderedSame else { return (hw, nil) }
+        return (svc, hw)
     }
 
     public static func wired() -> [NetInterface] { all().filter { !$0.isWiFi } }

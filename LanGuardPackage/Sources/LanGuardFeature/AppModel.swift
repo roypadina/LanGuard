@@ -45,7 +45,7 @@ public final class AppModel: ObservableObject {
                     handover.toLAN(names, edge: edge, lanName: {
                         InterfaceCatalog.wired()
                             .first { settings.wiredEnabled($0) && monitor.linkActive($0.bsdName) }?
-                            .displayName ?? "Wired LAN"
+                            .name ?? "Wired LAN"
                     })
                     return
                 }

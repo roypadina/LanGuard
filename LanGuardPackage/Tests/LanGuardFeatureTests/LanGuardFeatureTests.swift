@@ -132,6 +132,25 @@ final class InterfaceCatalogTests: XCTestCase {
         XCTAssertFalse(InterfaceCatalog.isVirtual(bsdName: "en1", displayName: "Thunderbolt 1"))
         XCTAssertFalse(InterfaceCatalog.isVirtual(bsdName: "en0", displayName: "Ethernet"))
     }
+
+    func test_label_showsRenamedServiceWithHardwareName() {
+        let renamed = NetInterface(bsdName: "en2", displayName: "Ethernet Adapter (en2)", isWiFi: false,
+                                   serviceName: "Anker 1GB Ethernet Adapter")
+        XCTAssertEqual(renamed.label, "Anker 1GB Ethernet Adapter  (Ethernet Adapter, en2)")
+        XCTAssertEqual(renamed.name, "Anker 1GB Ethernet Adapter")
+    }
+
+    func test_label_defaultNameShownOnce() {
+        // Not renamed: service name equals the hardware name (with or without the "(en2)" suffix).
+        let same = NetInterface(bsdName: "en1", displayName: "Thunderbolt 1", isWiFi: false, serviceName: "thunderbolt 1")
+        XCTAssertEqual(same.label, "Thunderbolt 1  (en1)")
+        let suffixed = NetInterface(bsdName: "en2", displayName: "Ethernet Adapter (en2)", isWiFi: false,
+                                    serviceName: "Ethernet Adapter (en2)")
+        XCTAssertEqual(suffixed.label, "Ethernet Adapter  (en2)")
+        let none = NetInterface(bsdName: "en8", displayName: "Realtek USB LAN", isWiFi: false, serviceName: " ")
+        XCTAssertEqual(none.label, "Realtek USB LAN  (en8)")
+        XCTAssertEqual(none.name, "Realtek USB LAN")
+    }
 }
 
 final class MenuStateTests: XCTestCase {

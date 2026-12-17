@@ -510,7 +510,7 @@ struct ConfigView: View {
                                 .foregroundStyle(active ? Color.green : Color.secondary)
                                 .imageScale(.small)
                                 .accessibilityHidden(true)
-                            Text("\(iface.displayName)  (\(iface.bsdName))")
+                            Text(iface.label)
                             Text(active ? words.active : words.inactive)
                                 .foregroundStyle(.secondary)
                             if iface.isVirtual {
