@@ -1,7 +1,7 @@
 import AppKit
 
 // Kit file: no app types. Anonymous usage data: ONE report per install per day, holding counters since the last
-// report plus a settings snapshot of booleans/enums. No per-action events, no free text, no calendar data,
+// report plus a settings snapshot of booleans/enums and the slugs of my other apps found from a fixed list. No per-action events, no free text, no calendar data,
 // no IP stored by the app (the relay must not log it either). Off = nothing is sent and the random install id
 // and pending counters are deleted.
 
