@@ -72,8 +72,10 @@ public enum InterfaceCatalog {
 
     /// BSD name -> network service name (System Settings > Network), enabled services first.
     static func serviceNames() -> [String: String] {
+        // Current network Location only: other Locations can name the same adapter differently.
         guard let prefs = SCPreferencesCreate(nil, "LanGuard" as CFString, nil),
-              let all = SCNetworkServiceCopyAll(prefs) as? [SCNetworkService] else { return [:] }
+              let all = (SCNetworkSetCopyCurrent(prefs).flatMap(SCNetworkSetCopyServices)
+                         ?? SCNetworkServiceCopyAll(prefs)) as? [SCNetworkService] else { return [:] }
         var out: [String: String] = [:]
         for svc in all.filter(SCNetworkServiceGetEnabled) + all.filter({ !SCNetworkServiceGetEnabled($0) }) {
             guard let iface = SCNetworkServiceGetInterface(svc),
