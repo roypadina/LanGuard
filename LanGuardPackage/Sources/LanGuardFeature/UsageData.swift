@@ -82,7 +82,11 @@ enum UsageData {
     static func start() {
         guard active, !started else { return }
         started = true
-        for name in launchCounts(wasRunning: UserDefaults.standard.bool(forKey: runningKey)) { count(name) }
+        // Another copy still running (an update hand-off, a second launch): the flag is that copy's, not a crash.
+        let pid = ProcessInfo.processInfo.processIdentifier
+        let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+            .contains { $0.processIdentifier != pid }
+        for name in launchCounts(wasRunning: UserDefaults.standard.bool(forKey: runningKey) && !others) { count(name) }
         UserDefaults.standard.set(true, forKey: runningKey)
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
             UserDefaults.standard.removeObject(forKey: "usageDataRunning")
