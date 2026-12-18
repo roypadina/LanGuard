@@ -80,7 +80,7 @@ public enum InterfaceCatalog {
     public static func names(_ i: NetInterface) -> (primary: String, hardware: String?) {
         var hw = i.displayName
         if hw.hasSuffix(" (\(i.bsdName))") { hw = String(hw.dropLast(i.bsdName.count + 3)) }
-        guard let svc = i.serviceName?.trimmingCharacters(in: .whitespaces), !svc.isEmpty,
+        guard let svc = i.serviceName?.trimmingCharacters(in: .whitespacesAndNewlines), !svc.isEmpty,
               svc.caseInsensitiveCompare(hw) != .orderedSame,
               svc.caseInsensitiveCompare(i.displayName) != .orderedSame else { return (hw, nil) }
         return (svc, hw)

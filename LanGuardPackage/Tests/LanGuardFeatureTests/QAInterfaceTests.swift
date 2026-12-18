@@ -74,11 +74,9 @@ final class QAInterfaceTests: QACase {
         log += "newline: primary=\(n.primary.debugDescription) hardware=\(String(describing: n.hardware)) label=\(nl.label.debugDescription)\n"
         evidence("given-input.txt", "hw=Realtek USB LAN bsd=en8 service=\"\\n\" and \"\\t\"")
         evidence("then-output.txt", log)
-        knownBug("IN-04", "trim excludes newlines (InterfaceCatalog.swift:84)") {
-            XCTAssertEqual(n.primary, "Realtek USB LAN")
-            XCTAssertNil(n.hardware)
-            XCTAssertEqual(nl.label, "Realtek USB LAN  (en8)")
-        }
+        XCTAssertEqual(n.primary, "Realtek USB LAN")
+        XCTAssertNil(n.hardware)
+        XCTAssertEqual(nl.label, "Realtek USB LAN  (en8)")
     }
 
     // MARK: SC

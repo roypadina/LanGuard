@@ -59,12 +59,12 @@ Pure naming of an adapter: the System Settings name, the hardware name and the b
 - Evidence: InterfaceCatalog.swift:81-86 (`hasSuffix(" (\(bsd))")`, `trimmingCharacters`).
 - Discriminates: strip by regex "\(.*\)" would also remove "(en3)": fails the first row.
 
-#### IN-04 | P2 | unit | XFAIL-S | A service name made only of a newline or tab is treated as no name
+#### IN-04 | P2 | unit | GUARD | A service name made only of a newline or tab is treated as no name
 - Given: bsd en8, displayName "Realtek USB LAN", serviceName "\n"; again with "\t".
 - When: read `names(i)` and `label`.
 - Then: primary "Realtek USB LAN", hardware nil, label `Realtek USB LAN  (en8)`.
 - Evidence: InterfaceCatalog.swift:84 trims `.whitespaces`, which excludes newlines; `"\n".isEmpty` is false, so the row would show a blank name. Real System Settings names rarely hold newlines, hence P2.
-- Today: primary "\n", label `\n  (Realtek USB LAN, en8)`. (tab passes: `.whitespaces` includes tab; only the newline row fails.)
+- Was: primary "\n", label `\n  (Realtek USB LAN, en8)`; fixed by trimming `.whitespacesAndNewlines` (the tab row always passed).
 
 ### SC — Service names from the live system
 `serviceNames()` and `all()`: read-only SystemConfiguration calls on this Mac, plus their cost on the switching path.
