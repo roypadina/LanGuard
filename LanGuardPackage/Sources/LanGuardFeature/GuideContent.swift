@@ -35,10 +35,10 @@ enum GuideApp {
                   title: "Wi-Fi follows your cable",
                   text: "Plug in the LAN and Wi-Fi turns off once the LAN reaches the internet. Unplug it and Wi-Fi comes back on. Turn Wi-Fi on by hand and it stays on until the next unplug.",
                   picture: "A plugged-in LAN with Wi-Fi off, and an unplugged LAN with Wi-Fi on.", art: .followCable),
-        GuidePage(tour: "interfaces", introduced: "1.5.0",
+        GuidePage(tour: "interfaces", introduced: "1.5.0", updated: "1.6.1", changed: "Shows the names you gave your adapters",
                   title: "Choose which adapters count",
-                  text: "Settings › Interfaces lists your wired adapters and your Wi-Fi. A checked wired adapter turns Wi-Fi off while its link is up. Virtual adapters, such as VPN or VM ones, start unchecked.",
-                  picture: "Settings, Interfaces: a USB LAN adapter with its link up, an unchecked virtual adapter and the Wi-Fi.", art: .interfaces),
+                  text: "Settings › Interfaces lists your wired adapters and your Wi-Fi, by the names they have in System Settings › Network. A checked wired adapter turns Wi-Fi off while its link is up. Virtual adapters, such as VPN or VM ones, start unchecked.",
+                  picture: "Settings, Interfaces: a renamed USB LAN adapter with its link up, an unchecked virtual adapter and the Wi-Fi.", art: .interfaces),
         GuidePage(tour: "switch-to-wifi", introduced: "1.5.0",
                   title: "Switch to Wi-Fi before you unplug",
                   text: "Choose Switch to Wi-Fi (Safe Unplug) in the menu or press its shortcut, ⌃⌥⇧⌘L by default. Wi-Fi turns on and, with protection on, traffic moves to it before Safe to unplug LAN shows. Press it again while plugged in to go back to LAN.",
@@ -63,7 +63,11 @@ enum GuideApp {
         GuidePage(news: "guide", introduced: "1.5.0",
                   title: "New: the LanGuard Guide",
                   text: "A short guide walks through the menu, Switch to Wi-Fi, connection protection and Panic. Open it any time from LanGuard Guide in the menu, in About or in Settings › General.",
-                  picture: "The first page of the LanGuard Guide.", art: .menuBar, guide: "menu-bar")
+                  picture: "The first page of the LanGuard Guide.", art: .menuBar, guide: "menu-bar"),
+        GuidePage(news: "fixes", introduced: "1.6.1",
+                  title: "Fixes in this update",
+                  text: "An adapter whose name already ends in its interface id no longer shows that id twice in Settings › Interfaces. The bug report's title hint no longer shows another app's example.",
+                  picture: "Settings, Interfaces: each adapter listed once with its interface id.", art: .interfaces)
     ]
 }
 
@@ -205,7 +209,7 @@ struct GuidePicture: View {
     private var interfaces: some View {
         pane("Interfaces") {
             Text("Wired triggers").font(.headline)
-            adapter("USB 10/100/1000 LAN  (en7)", "Link up", active: true, on: true)
+            adapter("Desk Dock  (USB 10/100/1000 LAN, en7)", "Link up", active: true, on: true)
             adapter("Thunderbolt Bridge  (bridge0)", "Link down", active: false, on: false, virtual: true)
             Text("Controlled Wi-Fi").font(.headline).padding(.top, 6)
             adapter("Wi-Fi  (en0)", "Off", active: false, on: true)
