@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An adapter whose name already ends in its interface id no longer shows it twice in Settings (e.g. "Ethernet Adapter (en2) (en2)").
 
 ### Changed
-- Settings > Interfaces shows the names you gave your adapters in System Settings > Network, next to the hardware name and interface id (e.g. "Anker 1GB Ethernet Adapter (Ethernet Adapter, en2)"), so they are easy to match up. Thanks @smarrocco ([#43](https://github.com/roypadina/LanGuard/discussions/43)).
+- Settings > Interfaces shows the names you gave your adapters in System Settings > Network, next to the hardware name and interface id (e.g. "Anker 1GB Ethernet Adapter (Ethernet Adapter, en2)"), so they are easy to match up. The Wi-Fi off banner uses that name too. Thanks @smarrocco ([#43](https://github.com/roypadina/LanGuard/discussions/43)).
 - The daily usage report also says which of my other apps are installed on the same Mac (app names from a fixed list, nothing else), so I can see which apps are used together.
 
 ## [1.6.0] - 2026-12-11

@@ -12,7 +12,7 @@
 | XFAIL-S | expected to fail, suspected from code; first run confirms |
 | CONTRACT | fact about an outside dependency (the feedback relay) that the app copies |
 
-No timing words except SV-03 (mean milliseconds per `InterfaceCatalog.all()` call over 100 calls).
+No timing words except SC-03 (mean milliseconds per `InterfaceCatalog.all()` call over 100 calls).
 Layers: all scenarios are `unit` (pure call or read-only live SystemConfiguration / Launch Services call, no process, no window).
 
 ## 1. Model
@@ -111,14 +111,14 @@ What the daily report says about Roy's other apps, and that it never says more.
 - Given: `UsageData.slug = "languard"` (restored); an independent oracle: for each bundle id in `padinaApps`, `NSWorkspace.shared.urlForApplication(withBundleIdentifier:)` non-nil; a control id that is installed but not in the list (`com.apple.finder`).
 - When: build `UsageData.report(installDate:settings:counts:now:)` (settings `[:]`, counts `[:]`).
 - Then: `report["otherApps"] as? [String]` equals the oracle's slugs (minus "languard") sorted; contains no `finder` or any string with a dot; `JSONSerialization.isValidJSONObject(report)`; serialised body contains no bundle id from `padinaApps` keys and no "com.apple"; an empty array (none installed) is a valid value, not a missing key.
-- Evidence: UsageData.swift:122, :133-145; README Privacy line 237; CHANGELOG "never any other app ids".
+- Evidence: UsageData.swift:122, :133-145; README Privacy line 237; CHANGELOG "app names from a fixed list, nothing else".
 - Discriminates: control id `com.apple.finder` is installed on every Mac; a lookup over all running apps instead of the fixed list would add it and fail. Bundle ids leaking instead of slugs fails the "no bundle id" check.
 
 #### UD-03 | P1 | unit | CONTRACT | padinaApps slugs equal the relay's PADINA_APPS and satisfy its slug rule
-- Given: fixture `Tests/LanGuardFeatureTests/Fixtures/relay-padina-apps.txt`: the relay's slug list, one per line, copied from app-feedback-relay `src/worker.js` PADINA_APPS (14 slugs, sorted).
+- Given: a literal copy in the test of the relay's allowed slug list (14 slugs, sorted).
 - When: compare with `Set(UsageData.padinaApps.values)`.
-- Then: sets equal; bundle ids unique; every slug matches `^[a-z0-9][a-z0-9-]{0,39}$`; `otherApps().count <= fixture count` (the relay rejects a longer list).
-- Evidence: worker.js:12-13 and the validator at :44 (`others.every(a => PADINA_APPS.has(a) && a !== p.app)`, length <= set size). A fixture can go stale: the implementer's report states the worker.js sha it was copied from; the release checklist re-diffs the fixture against the relay's file (manual, one line). A test that reads the relay repo path directly is not used: that path is outside this repo and CI.
+- Then: sets equal; bundle ids unique; every slug matches `^[a-z0-9][a-z0-9-]{0,39}$`; `otherApps().count <= list count` (the relay rejects a longer list).
+- Evidence: the relay's allowed slug list and its rule that every listed slug is known and not the sending app. The copy can go stale: the release checklist re-diffs it against the relay (manual, one line).
 - Discriminates: an app slug missing from, or extra to, the relay list (the relay would answer 400 and drop the whole report): either set difference fails.
 
 ### FB — Bug report title hint
