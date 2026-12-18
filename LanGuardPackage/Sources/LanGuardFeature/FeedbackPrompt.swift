@@ -94,7 +94,7 @@ enum Usage {
 
 extension AppModel {
     /// Settings snapshot for the daily usage report: booleans, enums and buckets only. Never network names, addresses,
-    /// adapter names or the recorded shortcut.
+    /// adapter names (macOS or LanGuard ones: `interfaceLabels` is only how many) or the recorded shortcut.
     @MainActor func usageSettings() -> [String: String] {
         let s = settings
         return [
@@ -113,6 +113,7 @@ extension AppModel {
             "virtualTriggers": UsageData.bucket(s.enabledVirtual.count),
             "wiredExcluded": String(!s.disabledWired.isEmpty),
             "wifiExcluded": String(!s.disabledWiFi.isEmpty),
+            "interfaceLabels": UsageData.bucket(s.interfaceLabels.count),
             "debugLogging": String(s.debugLoggingEnabled),
         ]
     }

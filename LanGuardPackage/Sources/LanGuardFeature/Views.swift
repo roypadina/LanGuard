@@ -235,6 +235,10 @@ struct ConfigView: View {
     @ObservedObject private var recorder = ShortcutRecorder.shared
     @State private var tick: Int = 0
     @State private var usageData = UsageData.enabled
+    /// Adapter being renamed (Settings > Interfaces) and the name typed so far. Kept here, not per row,
+    /// so the 2 s refresh never resets the text field.
+    @State private var renaming: NetInterface?
+    @State private var draftName = ""
     let pane: Pane
 
     /// One pane per tab of `SettingsWindow`; the raw value is the tab label and window title.
@@ -304,7 +308,7 @@ struct ConfigView: View {
                 } header: {
                     Text("Usage Data")
                 } footer: {
-                    Text("Once a day: app version, macOS version, which settings are on, counts such as automatic switches, and which of my other apps are installed, with a random ID that isn't tied to you or your Mac. Never network names, addresses, adapter names or your shortcut. Turning this off deletes the ID.")
+                    Text("Once a day: app version, macOS version, which settings are on, counts such as automatic switches, and which of my other apps are installed, with a random ID that isn't tied to you or your Mac. Never network names, addresses, adapter names (including names you give them in LanGuard) or your shortcut. Turning this off deletes the ID.")
                 }
             }
         }
@@ -343,6 +347,30 @@ struct ConfigView: View {
                 }
             )
         }
+        .alert("Rename Adapter in LanGuard", isPresented: Binding(
+            get: { renaming != nil },
+            set: { if !$0 { renaming = nil } }
+        ), presenting: renaming) { iface in
+            TextField(iface.macOSName, text: $draftName)
+            Button("Rename") { saveName(iface.bsdName, draftName) }
+                .keyboardShortcut(.defaultAction)
+            if iface.customName != nil {
+                Button("Reset to macOS Name") { saveName(iface.bsdName, nil) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { iface in
+            Text("Only LanGuard uses this name. It doesn't change the adapter's name in macOS (System Settings > Network), which stays \"\(iface.macOSName)\".")
+        }
+    }
+
+    private func startRename(_ iface: NetInterface) {
+        draftName = iface.customName ?? ""
+        renaming = iface
+    }
+
+    private func saveName(_ bsd: String, _ name: String?) {
+        model.settings.setLabel(bsd, name)
+        tick &+= 1 // redraw rows now, not at the next 2 s refresh
     }
 
     // MARK: Switching
@@ -520,7 +548,16 @@ struct ConfigView: View {
                                     .background(Color.secondary.opacity(0.15), in: Capsule())
                                     .foregroundStyle(.secondary)
                             }
+                            Button { startRename(iface) } label: { Image(systemName: "pencil") }
+                                .buttonStyle(.borderless)
+                                .help("Rename in LanGuard only")
+                                .accessibilityLabel("Rename \(iface.name) in LanGuard")
                         }
+                    }
+                    .contextMenu {
+                        Button("Rename…") { startRename(iface) }
+                        Button("Reset to macOS Name") { saveName(iface.bsdName, nil) }
+                            .disabled(iface.customName == nil)
                     }
                 }
             }

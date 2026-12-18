@@ -97,6 +97,11 @@ public final class AppSettings: ObservableObject {
     }
 
     /// Write a diagnostic log to ~/Library/Logs/LanGuard (off by default).
+    /// LanGuard-only adapter names, BSD name -> label (Settings > Interfaces). macOS names stay as they are.
+    @Published public private(set) var interfaceLabels: [String: String] {
+        didSet { defaults.set(interfaceLabels, forKey: Keys.interfaceLabels) }
+    }
+
     /// Key must match `Log.enabledKey`.
     @Published public var debugLoggingEnabled: Bool {
         didSet { defaults.set(debugLoggingEnabled, forKey: Keys.debugLoggingEnabled) }
@@ -116,6 +121,7 @@ public final class AppSettings: ObservableObject {
         self.enabledVirtual = Set(defaults.stringArray(forKey: Keys.enabledVirtual) ?? [])
         self.disabledWiFi = Set(defaults.stringArray(forKey: Keys.disabledWiFi) ?? [])
         self.debugLoggingEnabled = defaults.bool(forKey: Keys.debugLoggingEnabled)
+        self.interfaceLabels = Self.storedLabels(defaults)
         self.protectionEnabled = defaults.bool(forKey: Keys.protectionEnabled)
         self.protectedNetworks = Set(defaults.stringArray(forKey: Keys.protectedNetworks) ?? [])
         self.disabledNetworks = Set(defaults.stringArray(forKey: Keys.disabledNetworks) ?? [])
@@ -143,6 +149,17 @@ public final class AppSettings: ObservableObject {
         if enabled { disabledWiFi.remove(bsd) } else { disabledWiFi.insert(bsd) }
     }
 
+    /// Sets the LanGuard name for an adapter; blank (after trimming) resets it to the macOS name.
+    public func setLabel(_ bsd: String, _ label: String?) {
+        let trimmed = label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        interfaceLabels[bsd] = trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// Read by `InterfaceCatalog.all()` without needing an `AppSettings` instance.
+    static func storedLabels(_ defaults: UserDefaults = .standard) -> [String: String] {
+        defaults.dictionary(forKey: Keys.interfaceLabels) as? [String: String] ?? [:]
+    }
+
     private enum Keys {
         static let autoEnabled = "autoEnabled"
         static let notificationsEnabled = "notificationsEnabled"
@@ -160,5 +177,6 @@ public final class AppSettings: ObservableObject {
         static let enabledVirtual = "enabledVirtual"
         static let disabledWiFi = "disabledWiFi"
         static let debugLoggingEnabled = "debugLoggingEnabled"
+        static let interfaceLabels = "interfaceLabels"
     }
 }

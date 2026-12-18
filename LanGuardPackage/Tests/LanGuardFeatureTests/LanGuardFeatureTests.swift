@@ -151,6 +151,34 @@ final class InterfaceCatalogTests: XCTestCase {
         XCTAssertEqual(none.label, "Realtek USB LAN  (en8)")
         XCTAssertEqual(none.name, "Realtek USB LAN")
     }
+
+    func test_customName_winsOverMacOSNames() {
+        // LanGuard name > System Settings name > hardware name; the macOS names move into the brackets.
+        let both = NetInterface(bsdName: "en2", displayName: "Ethernet Adapter (en2)", isWiFi: false,
+                                serviceName: "Anker 1GB Ethernet Adapter", customName: "  Desk dock ")
+        XCTAssertEqual(both.name, "Desk dock")
+        XCTAssertEqual(both.macOSName, "Anker 1GB Ethernet Adapter")
+        XCTAssertEqual(both.label, "Desk dock  (Anker 1GB Ethernet Adapter, Ethernet Adapter, en2)")
+        let hwOnly = NetInterface(bsdName: "en8", displayName: "Realtek USB LAN", isWiFi: false, customName: "Office")
+        XCTAssertEqual(hwOnly.label, "Office  (Realtek USB LAN, en8)")
+        let blank = NetInterface(bsdName: "en8", displayName: "Realtek USB LAN", isWiFi: false, customName: "  ")
+        XCTAssertNil(blank.customName)
+        XCTAssertEqual(blank.label, "Realtek USB LAN  (en8)")
+    }
+
+    func test_interfaceLabels_persistAndReset() {
+        let defaults = UserDefaults(suiteName: "LanGuardLabelsTest-\(UUID().uuidString)")!
+        let settings = AppSettings(defaults: defaults)
+        settings.setLabel("en8", "  Desk dock\n")
+        XCTAssertEqual(settings.interfaceLabels, ["en8": "Desk dock"])
+        XCTAssertEqual(AppSettings(defaults: defaults).interfaceLabels, ["en8": "Desk dock"], "survives a relaunch")
+        XCTAssertEqual(AppSettings.storedLabels(defaults), ["en8": "Desk dock"])
+        settings.setLabel("en8", "   ")  // blank = reset to the macOS name
+        XCTAssertEqual(settings.interfaceLabels, [:])
+        settings.setLabel("en0", "Home Wi-Fi card")
+        settings.setLabel("en0", nil)
+        XCTAssertTrue(AppSettings.storedLabels(defaults).isEmpty)
+    }
 }
 
 final class MenuStateTests: XCTestCase {

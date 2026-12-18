@@ -13,21 +13,31 @@ public struct NetInterface: Identifiable, Hashable, Sendable {
     public let serviceName: String?
     public var id: String { bsdName }
 
+    /// LanGuard-only name from Settings > Interfaces (`AppSettings.interfaceLabels`); wins over the macOS names.
+    public let customName: String?
+
     public init(bsdName: String, displayName: String, isWiFi: Bool, isVirtual: Bool = false,
-                serviceName: String? = nil) {
+                serviceName: String? = nil, customName: String? = nil) {
         self.bsdName = bsdName
         self.displayName = displayName
         self.isWiFi = isWiFi
         self.isVirtual = isVirtual
         self.serviceName = serviceName
+        let custom = customName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        self.customName = custom.isEmpty ? nil : custom
     }
 
-    /// Short name for messages: the System Settings name, else the hardware name.
-    public var name: String { InterfaceCatalog.names(self).primary }
-    /// Settings row text, e.g. "Anker Adapter  (USB 10/100/1000 LAN, en8)".
+    /// The macOS name: the System Settings name, else the hardware name.
+    public var macOSName: String { InterfaceCatalog.names(self).primary }
+    /// Short name for messages: the LanGuard name, else the macOS name.
+    public var name: String { customName ?? macOSName }
+    /// Settings row text, e.g. "Anker Adapter  (USB 10/100/1000 LAN, en8)"; with a LanGuard name
+    /// the macOS name moves into the brackets: "Desk dock  (Anker Adapter, USB 10/100/1000 LAN, en8)".
     public var label: String {
         let n = InterfaceCatalog.names(self)
-        return n.hardware.map { "\(n.primary)  (\($0), \(bsdName))" } ?? "\(n.primary)  (\(bsdName))"
+        var details = [n.hardware, bsdName].compactMap { $0 }
+        if name != n.primary { details.insert(n.primary, at: 0) }
+        return "\(name)  (\(details.joined(separator: ", ")))"
     }
 }
 
@@ -38,6 +48,7 @@ public enum InterfaceCatalog {
     public static func all() -> [NetInterface] {
         guard let raw = SCNetworkInterfaceCopyAll() as? [SCNetworkInterface] else { return [] }
         let services = serviceNames()
+        let labels = AppSettings.storedLabels()
         var out: [NetInterface] = []
         let wifiType = kSCNetworkInterfaceTypeIEEE80211 as String
         let ethType = kSCNetworkInterfaceTypeEthernet as String
@@ -48,11 +59,11 @@ public enum InterfaceCatalog {
             let name = (SCNetworkInterfaceGetLocalizedDisplayName(iface) as String?) ?? bsd
             if type == wifiType {
                 out.append(NetInterface(bsdName: bsd, displayName: name, isWiFi: true,
-                                        serviceName: services[bsd]))
+                                        serviceName: services[bsd], customName: labels[bsd]))
             } else if type == ethType {
                 out.append(NetInterface(bsdName: bsd, displayName: name, isWiFi: false,
                                         isVirtual: isVirtual(bsdName: bsd, displayName: name),
-                                        serviceName: services[bsd]))
+                                        serviceName: services[bsd], customName: labels[bsd]))
             }
         }
         // Stable order by BSD name.
