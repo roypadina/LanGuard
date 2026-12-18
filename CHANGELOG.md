@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The daily usage report says how many adapters you renamed in LanGuard (a count range, never the names).
+- Usage data (when on) also says how the app was installed (Homebrew or download), Sparkle's update settings, launches and whether the last run quit normally, how often Settings, the Guide and What's New are opened, and how many networks you turned protection off for. README › Privacy lists every field.
 
 ### Fixed
 - Settings > Interfaces reads adapter names from your current network Location only, so a name from another Location no longer shows up.

@@ -107,6 +107,8 @@ final class GuideWindow: NSWindow {
                      title: String, onUserClose: @escaping () -> Void = {}) {
         let old = shown
         let w = make(pages: pages, labels: labels, isNews: isNews, page: page, title: title)
+        // For the app's usage counts (UsageData listens, if the app has it): only opens the user asked for.
+        if !GuideLauncher.autoOpening { NotificationCenter.default.post(name: .init("GuideKit.userOpened"), object: nil, userInfo: ["news": isNews]) }
         shown = w
         Task { @MainActor in
             for await _ in NotificationCenter.default.notifications(named: NSWindow.willCloseNotification, object: w) { break }
@@ -172,6 +174,8 @@ enum GuideLauncher {
     static var store = GuideStore()
     /// A launch planned an automatic open (the tour or What's New); at most one per launch.
     private(set) static var openedThisLaunch = false
+    /// True while the launcher opens the Guide or What's New on its own (not counted as a user open).
+    private(set) static var autoOpening = false
     /// When the guide last opened by itself, so the app's support card can stay away from that moment.
     private(set) static var openedAt: Date? { didSet { store.autoOpenedAt = openedAt } }
     /// The support card's guard: quiet for a day after the guide opened by itself (apps run for weeks, and the
@@ -215,6 +219,8 @@ enum GuideLauncher {
             while isBlocked { try? await Task.sleep(for: .seconds(1)) }
             // Planned again: the user may have opened and closed the guide from a menu meanwhile.
             let now = GuideSchedule.plan(store, news: GuideApp.news, current: GuideApp.version, existingInstall: false, quietLaunch: false)
+            autoOpening = true
+            defer { autoOpening = false }
             switch now {
             case .tour: GuideWindow.showTour(); openedAt = Date()
             case let .news(pages, from): GuideWindow.showNews(pages, from: from); openedAt = Date()

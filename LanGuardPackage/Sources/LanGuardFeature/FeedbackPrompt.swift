@@ -38,6 +38,7 @@ enum FeedbackPrompt {
         UsageData.slug = "languard"
         UsageData.endpoint = { FeedbackWindow.app.endpoint }
         if ProcessInfo.processInfo.environment["LANGUARD_TEST"] == "1" { UsageData.blocked = true }
+        UsageData.start()
         // No app tick here: check now and every 15 minutes; it sends at most once per UTC day.
         let due = { UsageData.sendIfDue(installDate: defaults.object(forKey: "installDate") as? Date, settings: model.usageSettings()) }
         due()
@@ -115,6 +116,7 @@ extension AppModel {
             "wifiExcluded": String(!s.disabledWiFi.isEmpty),
             "interfaceLabels": UsageData.bucket(s.interfaceLabels.count),
             "debugLogging": String(s.debugLoggingEnabled),
+            "protectionOffNets": UsageData.bucket(s.disabledNetworks.count),  // protection switched off by hand, counted
         ]
     }
 }

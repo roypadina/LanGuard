@@ -62,6 +62,7 @@ public final class SettingsWindow {
 
     public func show() {
         if window == nil {
+            UsageData.count("settingsOpened")  // the window is released on close: once per open
             let tabs = SettingsTabs()
             tabs.tabStyle = .toolbar
             // Each pane gets its own height (SET-8): grouped forms have no intrinsic height. Measured offscreen

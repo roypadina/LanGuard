@@ -18,7 +18,11 @@ enum UsageData {
     private static let sentDayKey = "usageDataSentDay"
     private static let firstSeenKey = "usageDataFirstSeen"  // first launch of a build with the switch: no report in the first 24 h
     static let lastReportKey = "usageDataLastReport"  // the last report as sent (JSON), for anyone who wants to look
+    private static let runningKey = "usageDataRunning"  // set while the app runs; still set at the next launch = the last run did not quit normally
+    /// Posted by GuideKit when the user opens the Guide or What's New (userInfo "news": Bool); automatic opens post nothing.
+    nonisolated static let guideOpened = Notification.Name("GuideKit.userOpened")
     private static var retryAfter = Date.distantPast
+    private static var started = false
 
     static var enabled: Bool {
         // bool(forKey:) also reads `defaults write … usageDataEnabled NO` (a string) as off.
@@ -26,7 +30,7 @@ enum UsageData {
         set {
             UserDefaults.standard.set(newValue, forKey: enabledKey)
             // Off: the id and pending counts go, nothing is sent, not even an "opted out" event. On again = a new id.
-            if !newValue { for key in [installKey, countsKey, sentDayKey, lastReportKey] { UserDefaults.standard.removeObject(forKey: key) } }
+            if !newValue { for key in [installKey, countsKey, sentDayKey, lastReportKey, runningKey] { UserDefaults.standard.removeObject(forKey: key) } }
         }
     }
 
@@ -73,6 +77,25 @@ enum UsageData {
         UserDefaults.standard.set(counts, forKey: countsKey)
     }
 
+    /// Call once at launch, after `slug` and `endpoint` are set: counts the launch, a last run that did not quit normally
+    /// (a crash, a force quit or a power loss: a rough crash rate) and the user's Guide / What's New opens.
+    static func start() {
+        guard active, !started else { return }
+        started = true
+        for name in launchCounts(wasRunning: UserDefaults.standard.bool(forKey: runningKey)) { count(name) }
+        UserDefaults.standard.set(true, forKey: runningKey)
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
+            UserDefaults.standard.removeObject(forKey: "usageDataRunning")
+        }
+        NotificationCenter.default.addObserver(forName: guideOpened, object: nil, queue: .main) { note in
+            let news = note.userInfo?["news"] as? Bool ?? false
+            MainActor.assumeIsolated { count(news ? "whatsNewOpened" : "guideOpened") }
+        }
+    }
+
+    /// No flag (first launch, or the first with this build) is not a crash.
+    nonisolated static func launchCounts(wasRunning: Bool) -> [String] { wasRunning ? ["launches", "uncleanExits"] : ["launches"] }
+
     /// Call often (each app tick): sends at most once per UTC day, retries a failure after an hour.
     static func sendIfDue(installDate: Date?, settings: @autoclosure () -> [String: String], now: Date = Date()) {
         let url = endpoint()
@@ -117,9 +140,50 @@ enum UsageData {
             "arch": arch,
             "lang": Locale.current.language.languageCode?.identifier ?? "?",
             "installAge": installAge(installDate, now: now),
-            "settings": settings,
+            "settings": settings.merging(kitSettings()) { app, _ in app },
             "counts": counts,
             "otherApps": otherApps(),
+        ]
+    }
+
+    /// Same keys in every app: how the app was installed and the user's Sparkle update choices. Booleans and enums only.
+    static func kitSettings() -> [String: String] {
+        let sandboxed = ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil
+        return [
+            "installSource": installSource(app: Bundle.main.bundleURL, sandboxed: sandboxed),
+        ].merging(updateSettings(info: Bundle.main.infoDictionary ?? [:], defaults: .standard,
+                                 sparkle: NSClassFromString("SPUUpdater") != nil)) { a, _ in a }
+    }
+
+    /// "brew": a Homebrew Caskroom entry links to this copy (directory listings and links only, no file is read).
+    /// "direct": in an Applications folder without one. "other": anywhere else. "unknown": sandboxed and can't look.
+    nonisolated static func installSource(app: URL, sandboxed: Bool,
+                                          caskrooms: [String] = ["/opt/homebrew/Caskroom", "/usr/local/Caskroom"]) -> String {
+        let fm = FileManager.default, me = app.resolvingSymlinksInPath().path, name = app.lastPathComponent
+        var looked = false
+        for room in caskrooms {
+            guard let tokens = try? fm.contentsOfDirectory(atPath: room) else { continue }
+            looked = true
+            for token in tokens {
+                for version in (try? fm.contentsOfDirectory(atPath: "\(room)/\(token)")) ?? [] {
+                    guard let link = try? fm.destinationOfSymbolicLink(atPath: "\(room)/\(token)/\(version)/\(name)") else { continue }
+                    if URL(fileURLWithPath: link).resolvingSymlinksInPath().path == me { return "brew" }
+                }
+            }
+        }
+        if sandboxed && !looked { return "unknown" }  // no Homebrew, or the sandbox hid it
+        let folder = app.deletingLastPathComponent().standardizedFileURL.path
+        return folder == "/Applications" || folder == NSHomeDirectory() + "/Applications" ? "direct" : "other"
+    }
+
+    /// Sparkle's own stored choices: automatic checks ("unset" = not asked yet), automatic install, a skipped version.
+    nonisolated static func updateSettings(info: [String: Any], defaults: UserDefaults, sparkle: Bool) -> [String: String] {
+        guard sparkle else { return ["updateChecks": "none"] }
+        func flag(_ key: String) -> Bool? { defaults.object(forKey: key) != nil ? defaults.bool(forKey: key) : info[key] as? Bool }
+        return [
+            "updateChecks": flag("SUEnableAutomaticChecks").map { String($0) } ?? "unset",
+            "autoInstall": String(flag("SUAutomaticallyUpdate") ?? false),
+            "skippedVersion": String(["SUSkippedVersion", "SUSkippedMajorVersion"].contains { defaults.object(forKey: $0) != nil }),
         ]
     }
 

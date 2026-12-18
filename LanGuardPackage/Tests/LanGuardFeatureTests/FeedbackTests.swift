@@ -93,7 +93,8 @@ final class UsageDataTests: XCTestCase {
         XCTAssertEqual(Set(settings.keys), ["autoToggle", "launchAtLogin", "menuIcon", "bannerToLAN", "bannerToWiFi",
                                             "progressPopup", "safeToUnplugAlert", "customShortcut", "protection",
                                             "helperInstalled", "protectedNetworks", "wiredTriggers", "virtualTriggers",
-                                            "wiredExcluded", "wifiExcluded", "interfaceLabels", "debugLogging"])
+                                            "wiredExcluded", "wifiExcluded", "interfaceLabels", "debugLogging",
+                                            "protectionOffNets"])
         XCTAssertEqual(report["installAge"] as? String, "8-30")
         XCTAssertTrue(settings.values.allSatisfy { $0.count <= 12 }, "settings carry enums/bools/buckets only")
     }
