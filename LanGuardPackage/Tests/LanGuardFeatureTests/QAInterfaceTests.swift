@@ -83,10 +83,11 @@ final class QAInterfaceTests: QACase {
 
     private struct Svc { let bsd: String; let name: String; let enabled: Bool }
 
-    /// Independent oracle: this Mac's services straight from SCPreferences.
+    /// Independent oracle: the current network Location's services straight from SCPreferences.
     private func oracle() -> [Svc] {
         guard let prefs = SCPreferencesCreate(nil, "QA-oracle" as CFString, nil),
-              let all = SCNetworkServiceCopyAll(prefs) as? [SCNetworkService] else { return [] }
+              let set = SCNetworkSetCopyCurrent(prefs),
+              let all = SCNetworkSetCopyServices(set) as? [SCNetworkService] else { return [] }
         return all.compactMap { s in
             guard let i = SCNetworkServiceGetInterface(s), let b = SCNetworkInterfaceGetBSDName(i) as String?,
                   let n = SCNetworkServiceGetName(s) as String?, !n.isEmpty else { return nil }

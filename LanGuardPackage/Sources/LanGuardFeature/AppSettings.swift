@@ -96,12 +96,12 @@ public final class AppSettings: ObservableObject {
         didSet { defaults.set(try? JSONEncoder().encode(hotKey), forKey: Keys.hotKey) }
     }
 
-    /// Write a diagnostic log to ~/Library/Logs/LanGuard (off by default).
     /// LanGuard-only adapter names, BSD name -> label (Settings > Interfaces). macOS names stay as they are.
     @Published public private(set) var interfaceLabels: [String: String] {
         didSet { defaults.set(interfaceLabels, forKey: Keys.interfaceLabels) }
     }
 
+    /// Write a diagnostic log to ~/Library/Logs/LanGuard (off by default).
     /// Key must match `Log.enabledKey`.
     @Published public var debugLoggingEnabled: Bool {
         didSet { defaults.set(debugLoggingEnabled, forKey: Keys.debugLoggingEnabled) }

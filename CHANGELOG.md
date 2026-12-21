@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-22
+
 ### Added
 - Rename adapters inside LanGuard: click the pencil next to an adapter in Settings > Interfaces (or right-click > Rename…). The name is used only in LanGuard, in Settings and the Wi-Fi off banner; your adapter's name in System Settings > Network stays as it is. Reset to macOS Name brings the old name back. Thanks @smarrocco ([#43](https://github.com/roypadina/LanGuard/discussions/43)).
 

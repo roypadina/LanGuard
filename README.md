@@ -80,9 +80,9 @@ manually flip Wi-Fi back on while docked, it stays on until you next unplug.
 >
 > ![LanGuard menu-bar indicator showing "LAN" while a wired link is active](docs/screenshots/menubar.png)
 >
-> **Settings → Interfaces** — pick which wired adapters trigger and which Wi-Fi adapters are controlled:
+> **Settings → Interfaces** — pick which wired adapters trigger and which Wi-Fi adapters are controlled. Click the pencil (or right-click › **Rename…**) to give an adapter your own name, used only in LanGuard:
 >
-> ![LanGuard Settings, Interfaces tab: a list of wired adapters with a green dot on the active one, and the controlled Wi-Fi adapter](docs/screenshots/settings-interfaces.png)
+> ![LanGuard Settings, Interfaces tab: a list of wired adapters with a green dot on the active one, a pencil next to each to rename it, and the controlled Wi-Fi adapter](docs/screenshots/settings-interfaces.png)
 
 ## How LanGuard compares
 

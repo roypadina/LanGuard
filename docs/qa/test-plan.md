@@ -70,7 +70,7 @@ Pure naming of an adapter: the System Settings name, the hardware name and the b
 `serviceNames()` and `all()`: read-only SystemConfiguration calls on this Mac, plus their cost on the switching path.
 
 #### SC-01 | P0 | unit | GUARD | serviceNames() maps each bsd id to the name of its enabled service, one name per id, never empty
-- Given: this Mac's real services, read by the test itself with `SCPreferencesCreate` + `SCNetworkServiceCopyAll` (independent oracle, written separately from the app code).
+- Given: this Mac's real services, read by the test itself with `SCPreferencesCreate` + `SCNetworkSetCopyCurrent` + `SCNetworkSetCopyServices`, the current network Location only (independent oracle, written separately from the app code).
 - When: call `InterfaceCatalog.serviceNames()`.
 - Then: every value is non-empty; for every service in the oracle with a bsd id B and non-empty name: the map has B, and when at least one enabled service has B the map value is the name of one enabled service for B; no key without a service in the oracle. Evidence lists map and oracle (service names only, no secrets).
 - Evidence: InterfaceCatalog.swift:63-74 (enabled first, `out[bsd] == nil` first wins, empty name skipped).
