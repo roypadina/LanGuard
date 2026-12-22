@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- If LanGuard quits or your Mac shuts down while the Ko-fi card is open, the card waits two weeks before it can come back. It could return after the next automatic switch.
+
 ## [1.7.0] - 2026-12-22
 
 ### Added
