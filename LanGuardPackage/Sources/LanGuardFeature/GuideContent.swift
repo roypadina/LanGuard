@@ -68,9 +68,9 @@ enum GuideApp {
                   title: "Give your adapters your own names",
                   text: "In Settings › Interfaces, click the pencil next to an adapter and type a name. LanGuard uses it in Settings and the Wi-Fi off banner; the name in System Settings › Network stays as it is. Reset to macOS Name undoes it.",
                   picture: "Settings, Interfaces: a USB LAN adapter renamed Desk dock, with a pencil next to every adapter.", art: .interfaces, guide: "interfaces"),
-        GuidePage(news: "fixes", introduced: "1.6.1", updated: "1.7.0", changed: "Lists the fixes in this update",
+        GuidePage(news: "fixes", introduced: "1.6.1", updated: "1.7.1", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "Settings › Interfaces takes adapter names from your current network Location only, so names from your other Locations stay out of the list.",
+                  text: "If LanGuard quits or your Mac shuts down while the Ko-fi card is open, the card now waits two weeks before it comes back.",
                   picture: "Settings, Interfaces: each adapter with its name from the current Location.", art: .interfaces)
     ]
 }
