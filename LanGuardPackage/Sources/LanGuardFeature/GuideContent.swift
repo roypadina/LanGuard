@@ -70,7 +70,7 @@ enum GuideApp {
                   picture: "Settings, Interfaces: a USB LAN adapter renamed Desk dock, with a pencil next to every adapter.", art: .interfaces, guide: "interfaces"),
         GuidePage(news: "fixes", introduced: "1.6.1", updated: "1.7.1", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "If LanGuard quits or your Mac shuts down while the Ko-fi card is open, the card now waits two weeks before it comes back.",
+                  text: "Maintenance release: small internal fixes, nothing changes in how you use the app.",
                   picture: "Settings, Interfaces: each adapter with its name from the current Location.", art: .interfaces)
     ]
 }
