@@ -1,7 +1,8 @@
-// GuideKit 1.1.4 — vendored from finalize-app-release/references/guide-kit. Do not edit here.
+// GuideKit 1.1.5 — vendored from finalize-app-release/references/guide-kit. Do not edit here.
 // The guide + What's New window and launcher (AppKit + SwiftUI). Identical in every app: names only the kit's own
-// types and the app's `GuideApp`, `GuideArt` and `GuidePicture` (GuideContent.swift). No app code here.
+// types, the shared look and the app's `GuideApp`, `GuideArt` and `GuidePicture` (GuideContent.swift). No app code here.
 import OSLog
+import PadinaDesignSystem
 import SwiftUI
 
 /// One page of the tour (the guide for new users) or of the news (What's New after updates). The initializer label
@@ -138,6 +139,8 @@ final class GuideWindow: NSWindow {
         w.title = title ?? "\(GuideApp.name) Guide"  // not a default argument: those run outside the main actor
         w.isReleasedWhenClosed = false
         w.isRestorable = false  // never comes back by itself after a relaunch
+        w.titlebarAppearsTransparent = true  // the title bar takes the window's colour
+        w.backgroundColor = NSColor(GuideApp.theme.window)
         w.center()
         return w
     }
@@ -243,6 +246,7 @@ struct GuideView: View {
     let close: () -> Void
     var showInGuide: (String) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.controlActiveState) private var activeState
 
     /// Pages slide the way you go; with Reduce Motion they fade (A11Y-10).
     private var turn: AnyTransition {
@@ -277,7 +281,7 @@ struct GuideView: View {
             .padding(.horizontal, 24)
             .padding(.top, 20)
             ZStack {
-                if model.pages.count > 1 { dots }
+                if model.pages.count > 1 { dots.tint(GuideApp.theme.accent) }
                 HStack(spacing: 8) {
                     Button("Skip", action: close)
                         .keyboardShortcut(.cancelAction)
@@ -288,8 +292,13 @@ struct GuideView: View {
                             .disabled(model.page == 0)
                             .help("Previous page (←)")
                     }
-                    Button(model.isLast ? "Done" : "Next") { model.isLast ? close() : model.next() }
+                    Button { model.isLast ? close() : model.next() } label: {
+                        // A pale accent (dark mode) needs dark words; an inactive window draws the button plain.
+                        Text(model.isLast ? "Done" : "Next")
+                            .foregroundStyle(activeState == .inactive ? AnyShapeStyle(.primary) : AnyShapeStyle(GuideApp.theme.onAccent))
+                    }
                         .keyboardShortcut(.defaultAction)
+                        .tint(GuideApp.theme.accent)
                         .help(model.isLast ? "Close (Return)" : "Next page (→ or Return)")
                 }
             }
@@ -306,12 +315,12 @@ struct GuideView: View {
         AccessibilityNotification.Announcement("Page \(p + 1) of \(model.pages.count): \(model.pages[p].title).\(badge)").post()
     }
 
-    /// An inset well under the picture: the under-page colour with a soft inner shadow and a hairline edge.
+    /// An inset well under the picture: the shared look's backdrop with a soft inner shadow and a hairline edge.
     private var stage: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return shape
-            .fill(Color(nsColor: .underPageBackgroundColor).shadow(.inner(color: .black.opacity(0.18), radius: 5, y: 2)))
-            .overlay(shape.strokeBorder(.separator, lineWidth: 0.5))
+            .fill(GuideApp.theme.hero.shadow(.inner(color: .black.opacity(0.18), radius: 5, y: 2)))
+            .overlay(shape.strokeBorder(GuideApp.theme.stroke, lineWidth: 0.5))
     }
 
     /// The current page is a wider accent capsule, the others secondary dots (shape, not colour alone: CLR-4); a tour
@@ -354,7 +363,7 @@ struct GuideText: View {
                 Text(badge).font(.callout.weight(.semibold)).foregroundStyle(.tint)
             }
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(page.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
+                Text(page.title).font(.title.bold()).foregroundStyle(GuideApp.theme.ink).accessibilityAddTraits(.isHeader)
                 if !isNews, let capsule = label.badge {
                     Text(capsule).font(.caption.weight(.semibold))
                         .padding(.horizontal, 6).padding(.vertical, 1)
@@ -363,20 +372,23 @@ struct GuideText: View {
                 }
             }
             if let changed = label.changed {
-                Text(changed).font(.body).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
+                Text(changed).font(.body).foregroundStyle(GuideApp.theme.ink).fixedSize(horizontal: false, vertical: true)
             }
-            Text(page.text).font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(page.text).font(.body).foregroundStyle(GuideApp.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
             if isNews {  // in the text block, not the footer: up to 12 page dots need the footer's middle
                 HStack(spacing: 16) {
                     if let guide = page.guide {
                         Button("Show in Guide") { showInGuide(guide) }
                             .buttonStyle(.link)
+                            .foregroundStyle(GuideApp.theme.accent)
                             .help("Open the \(GuideApp.name) Guide at the page about this")
                     }
                     Link("All Release Notes", destination: GuideApp.releaseNotes)
+                        .foregroundStyle(GuideApp.theme.accent)
                         .help("Every change, fixes too, in the release notes")
                 }
             }
         }
+        .tint(GuideApp.theme.accent)
     }
 }

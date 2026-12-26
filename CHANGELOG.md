@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A new look, shared with the author's other menu-bar apps: soft colours in light and dark, rounded type, clear buttons. The switch progress window, the "Safe to unplug" alert, Rename Adapter, Welcome and About match. How LanGuard switches and protects your network did not change.
 
 ### Fixed
+- The Guide and What's New windows use the app's own colours again, and the example text in the feedback form's title field is light again.
 - Recording a new shortcut now stops when you leave the Switching page or the Settings window, and the old shortcut stays.
 
 ## [1.7.1] - 2026-12-25

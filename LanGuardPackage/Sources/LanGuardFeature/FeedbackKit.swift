@@ -296,7 +296,7 @@ struct FeedbackForm: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             Text(model.kind.intro).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            TextField("Title", text: $model.title, prompt: Text(model.kind.titlePrompt))
+            TextField("Title", text: $model.title, prompt: Text(model.kind.titlePrompt).foregroundStyle(.tertiary))
                 .focused($titleFocused)
                 .onChange(of: model.title) { _, t in if t.count > FeedbackFormModel.titleLimit { model.title = String(t.prefix(FeedbackFormModel.titleLimit)) } }
             ZStack(alignment: .topLeading) {
