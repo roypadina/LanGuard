@@ -98,20 +98,34 @@ struct SupportBox: View {
 
 /// Settings > General and the welcome window (MBX-17): user action only, status re-read on activation.
 struct LaunchAtLoginToggle: View {
+    /// A line of a Settings group; else the welcome window's checkbox.
+    var line = false
     @State private var status = LoginItem.status
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Toggle("Open at Login", isOn: Binding(
-                get: { status == .enabled },
+    private var isOn: Binding<Bool> {
+        Binding(get: { status == .enabled },
                 set: { on in
                     LoginItem.setEnabled(on)  // keeps the registeredBundlePath self-heal in sync
                     status = LoginItem.status
-                }))
-            if status == .requiresApproval {
-                Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() }
-            } else if status == .notFound {
-                Text("Move LanGuard to Applications to open it at login.").font(.callout).foregroundStyle(.secondary)
+                })
+    }
+    private var allow: some View { Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() } }
+    private let move = "Move LanGuard to Applications to open it at login."
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: line ? 0 : 4) {
+            if line {
+                PDToggle("Open at Login", caption: status == .notFound ? move : "", isOn: isOn)
+                if status == .requiresApproval {
+                    PDBlock { allow.pdButton(small: true, tip: "Open System Settings > Login Items") }
+                }
+            } else {
+                Toggle("Open at Login", isOn: isOn)
+                if status == .requiresApproval {
+                    allow
+                } else if status == .notFound {
+                    Text(move).font(.callout).foregroundStyle(.secondary)
+                }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

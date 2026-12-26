@@ -15,7 +15,7 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(url: "https://github.com/roypadina/PadinaDesignSystem", exact: "0.1.5"),  // the shared look: a new version may change it
+        .package(url: "https://github.com/roypadina/PadinaDesignSystem", exact: "0.1.9"),  // the shared look: a new version may change it
     ],
     targets: [
         .target(

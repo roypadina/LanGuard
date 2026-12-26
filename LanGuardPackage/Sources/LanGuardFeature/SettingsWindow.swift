@@ -1,5 +1,6 @@
 import AppKit
 import OSLog
+import PadinaDesignSystem
 import SwiftUI
 
 /// Real windows from a menu-bar-only app (MBX-15): Dock icon and menu bar while one is open, back to
@@ -54,8 +55,6 @@ final class AccessoryWindows: NSObject, NSWindowDelegate {
 @MainActor public func supportCardMakeWay() { SupportPrompt.snoozeIfShowing(); StatusItemController.shared.closePanel() }
 
 /// Own Settings window (MBX-16): `SettingsLink`/`openSettings` are unreliable in a menu-bar-only app.
-/// `NSTabViewController` keeps the tabs as toolbar icons; a SwiftUI `TabView` in a plain `NSWindow`
-/// would draw in-window tabs instead.
 @MainActor
 public final class SettingsWindow {
     public static let shared = SettingsWindow()
@@ -64,31 +63,11 @@ public final class SettingsWindow {
     public func show() {
         if window == nil {
             UsageData.count("settingsOpened")  // the window is released on close: once per open
-            let tabs = SettingsTabs()
-            tabs.tabStyle = .toolbar
-            // Each pane gets its own height (SET-8): grouped forms have no intrinsic height. Measured offscreen
-            // (scroll content): General ~260, Interfaces ~190 + 37 per adapter (6 fit, then it scrolls),
-            // Switching ~420, Protection ~540 with the helper installed, About ~320.
-            add(tabs, .general, "gearshape", height: UsageData.endpoint().isEmpty ? 300 : 400)  // +Usage Data section
-            add(tabs, .interfaces, "cable.connector", height: 420)
-            add(tabs, .switching, "arrow.left.arrow.right", height: 440)
-            add(tabs, .protection, "lock.shield", height: 560)
-            add(tabs, .about, "info.circle", height: 320)
-            if let last = UserDefaults.standard.string(forKey: SettingsTabs.lastTabKey),  // reopen on the last pane (SET-3)
-               let index = tabs.tabViewItems.firstIndex(where: { $0.label == last }) {
-                tabs.selectedTabViewItemIndex = index
-            }
-            let w = NSWindow(contentViewController: tabs)
-            w.styleMask = [.titled, .closable, .miniaturizable]  // keep .miniaturizable so the button dims, not vanishes
-            w.title = tabs.tabViewItems[tabs.selectedTabViewItemIndex].label
-            w.isReleasedWhenClosed = false
-            w.standardWindowButton(.miniaturizeButton)?.isEnabled = false
-            w.standardWindowButton(.zoomButton)?.isEnabled = false
-            w.center()
-            w.setFrameAutosaveName("SettingsWindow")
+            // The feed reads the adapters here and then every 2 s, never while a view is drawing: a link read can run ifconfig.
+            let w = PDSettingsWindow.make(SettingsRoot(model: .shared, feed: PanelFeed(.shared)).windowLook(), autosave: "SettingsWindow")
             window = w
-            // Release the window on close: a kept-alive one keeps each pane's 2 s refresh timer running.
-            // Frame autosave and `settingsTab` restore the size and the pane on the next open.
+            // Release the window on close: a kept-alive one keeps the 2 s refresh timers running.
+            // Frame autosave and `settingsTab` restore the place and the page on the next open.
             Task { @MainActor [weak self] in
                 for await _ in NotificationCenter.default.notifications(named: NSWindow.willCloseNotification, object: w) { break }
                 self?.window = nil
@@ -96,26 +75,17 @@ public final class SettingsWindow {
         }
         if let window { AccessoryWindows.shared.show(window) }
     }
-
-    private func add(_ tabs: NSTabViewController, _ pane: ConfigView.Pane, _ symbol: String, height: CGFloat) {
-        let host = NSHostingController(rootView: ConfigView(model: .shared, pane: pane).frame(width: 520, height: height))
-        host.sizingOptions = .preferredContentSize  // the window follows the selected pane
-        host.title = pane.rawValue
-        let item = NSTabViewItem(viewController: host)
-        item.label = pane.rawValue
-        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: pane.rawValue)
-        tabs.addTabViewItem(item)
-    }
 }
 
-/// Title follows the selected pane (SET-2); the pane is remembered for the next open (SET-3).
-final class SettingsTabs: NSTabViewController {
-    static let lastTabKey = "settingsTab"
+/// The Settings pages beside a sidebar; the open one is remembered for the next open (SET-3).
+struct SettingsRoot: View {
+    let model: AppModel
+    @ObservedObject var feed: PanelFeed
+    @AppStorage("settingsTab") private var page = ConfigView.Pane.general.rawValue
 
-    override func tabView(_ tabView: NSTabView, didSelect tabViewItem: NSTabViewItem?) {
-        super.tabView(tabView, didSelect: tabViewItem)
-        guard let label = tabViewItem?.label else { return }
-        view.window?.title = label
-        UserDefaults.standard.set(label, forKey: Self.lastTabKey)
+    var body: some View {
+        PDSettings(ConfigView.Pane.allCases.map { pane in
+            PDSettingsPage(pane.rawValue, symbol: pane.symbol) { ConfigView(model: model, pane: pane, adapters: feed.state.adapters) }
+        }, selection: $page)
     }
 }

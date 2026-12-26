@@ -87,7 +87,7 @@ manually flip Wi-Fi back on while docked, it stays on until you next unplug.
 >
 > **Settings → Interfaces** — pick which wired adapters trigger and which Wi-Fi adapters are controlled. Click the pencil (or right-click › **Rename…**) to give an adapter your own name, used only in LanGuard:
 >
-> ![LanGuard Settings, Interfaces tab: a list of wired adapters with a green dot on the active one, a pencil next to each to rename it, and the controlled Wi-Fi adapter](docs/screenshots/settings-interfaces.png)
+> ![LanGuard Settings, Interfaces page: the sidebar, a list of wired adapters with "Link up" on the active one, a pencil next to each to rename it, and the controlled Wi-Fi adapter](docs/screenshots/settings-interfaces.png)
 
 ## How LanGuard compares
 
@@ -158,7 +158,7 @@ In **Settings** you can:
 
 <div align="center">
 
-<img src="docs/screenshots/settings.png" alt="LanGuard Settings, Protection tab: connection protection on, this network protected, status showing the stable address on the wired link, and the Panic instructions. Other tabs: General, Interfaces, Switching, About." width="380">
+<img src="docs/screenshots/settings.png" alt="LanGuard Settings, Protection page: connection protection on, this network protected, status showing the stable address on the wired link, and the Panic instructions. Other pages in the sidebar: General, Interfaces, Switching, About." width="640">
 
 </div>
 

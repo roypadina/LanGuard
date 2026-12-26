@@ -127,52 +127,58 @@ struct ConfigView: View {
     @State private var renaming: NetInterface?
     @State private var draftName = ""
     let pane: Pane
+    /// Read by the caller, never here: a link read can run ifconfig, which runs the run loop under a view that is drawing.
+    let adapters: [PanelState.Adapter]
 
-    /// One pane per tab of `SettingsWindow`; the raw value is the tab label and window title.
+    /// One page of `SettingsWindow`; the raw value is the sidebar name and window title.
     enum Pane: String, CaseIterable, Identifiable {
         case general = "General", interfaces = "Interfaces", switching = "Switching",
              protection = "Protection", about = "About"
         var id: Self { self }
+        var symbol: String {
+            switch self {
+            case .general: "gearshape"
+            case .interfaces: "cable.connector"
+            case .switching: "arrow.left.arrow.right"
+            case .protection: "lock.shield"
+            case .about: "info.circle"
+            }
+        }
     }
 
     private let refresh = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
-    init(model: AppModel, pane: Pane) { self.model = model; self.pane = pane }
-
-    private var wired: [NetInterface] { InterfaceCatalog.wired() }
-    private var wifi: [NetInterface] { InterfaceCatalog.wifi() }
+    init(model: AppModel, pane: Pane, adapters: [PanelState.Adapter]) { self.model = model; self.pane = pane; self.adapters = adapters }
 
     var body: some View {
         let _ = tick
-        Group {
-            switch pane {
-            case .general: general
-            case .interfaces: interfaces
-            case .switching: switching
-            case .protection: protection
-            case .about: about
+        PDPane {
+            Group {
+                switch pane {
+                case .general: general
+                case .interfaces: interfaces
+                case .switching: switching
+                case .protection: protection
+                case .about: about
+                }
             }
+            .tint(Theme.controls)  // the system writes white on it, in dark mode too
         }
-        .formStyle(.grouped)
-        .fontDesign(.rounded).tint(Theme.settings)
-        // Every 2 s the body re-evaluates (helper/login/hot-key state, status texts, link dots);
+        // Every 2 s the body re-evaluates (helper/login/hot-key state, status texts);
         // `let _ = tick` ties it to the timer without giving rows a new identity (keeps focus).
         .onReceive(refresh) { _ in tick &+= 1 }
     }
 
     // MARK: General
 
-    private var general: some View {
-        Form {
-            Section {
-                Toggle("Auto-toggle Wi-Fi", isOn: Binding(
-                    get: { model.settings.autoEnabled },
-                    set: { model.setAuto($0) }
-                ))
-                LaunchAtLoginToggle()
-            }
-
-            Section {
+    @ViewBuilder private var general: some View {
+        PDGroup {
+            PDToggle("Auto-toggle Wi-Fi", isOn: Binding(
+                get: { model.settings.autoEnabled },
+                set: { model.setAuto($0) }
+            ))
+            LaunchAtLoginToggle(line: true)
+            PDLine("Menu bar icon") {
                 Picker("Menu bar icon", selection: Binding(
                     get: { model.settings.menuIconStyle },
                     set: { model.settings.menuIconStyle = $0 }
@@ -182,62 +188,55 @@ struct ConfigView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .labelsHidden()
+                .fontDesign(.rounded)
             }
-
-            Section {
+            PDBlock {
                 Button("LanGuard Guide") { GuideWindow.showTour() }
-                    .help("A short tour of what LanGuard does")
-            }
-
-            if !UsageData.endpoint().isEmpty {  // builds without a relay send nothing, so no switch either
-                Section {
-                    Toggle("Share anonymous usage data", isOn: $usageData)
-                        .onChange(of: usageData) { _, on in UsageData.enabled = on }
-                } header: {
-                    Text("Usage Data")
-                } footer: {
-                    Text("Once a day: app version, macOS version, how the app was installed, its update settings, which settings are on, counts such as automatic switches, launches and Settings opened, and which of my other apps are installed, with a random ID that isn't tied to you or your Mac. Never network names, addresses, adapter names (including names you give them in LanGuard) or your shortcut. Turning this off deletes the ID.")
-                }
+                    .pdButton(small: true, tip: "A short tour of what LanGuard does")
             }
         }
-        .onAppear { usageData = UsageData.enabled }
+
+        if !UsageData.endpoint().isEmpty {  // builds without a relay send nothing, so no switch either
+            PDGroup("Usage Data", caption: "Once a day: app version, macOS version, how the app was installed, its update settings, which settings are on, counts such as automatic switches, launches and Settings opened, and which of my other apps are installed, with a random ID that isn't tied to you or your Mac. Never network names, addresses, adapter names (including names you give them in LanGuard) or your shortcut. Turning this off deletes the ID.") {
+                PDToggle("Share anonymous usage data", isOn: $usageData)
+                    .onChange(of: usageData) { _, on in UsageData.enabled = on }
+            }
+            .onAppear { usageData = UsageData.enabled }
+        }
     }
 
     // MARK: Interfaces
 
-    private var interfaces: some View {
-        Form {
-            section(
-                title: "Wired triggers",
-                subtitle: "Wi-Fi turns off when any checked wired link is active. Virtual adapters (bridge/VPN/VM) are off by default.",
-                empty: "No wired adapters found. Plug in Ethernet or a dock.",
-                interfaces: wired,
-                isActive: { model.linkActive($0.bsdName) },
-                words: ("Link up", "Link down"),
-                isOn: { model.settings.wiredEnabled($0) },
-                set: { iface, on in
-                    model.settings.setWiredEnabled(iface, on)
-                    model.selectionChanged()
-                }
-            )
-
-            section(
-                title: "Controlled Wi-Fi",
-                subtitle: "These adapters get switched on/off.",
-                empty: "No Wi-Fi adapter found.",
-                interfaces: wifi,
-                isActive: { model.wifiPoweredOn($0.bsdName) },
-                words: ("On", "Off"),
-                isOn: { model.settings.wifiEnabled($0.bsdName) },
-                set: { iface, on in
-                    model.settings.setWiFiEnabled(iface.bsdName, on)
-                    model.selectionChanged()
-                }
-            )
-        }
+    @ViewBuilder private var interfaces: some View {
+        section(
+            title: "Wired triggers",
+            subtitle: "Wi-Fi turns off when any checked wired link is active. Virtual adapters (bridge/VPN/VM) are off by default.",
+            empty: "No wired adapters found. Plug in Ethernet or a dock.",
+            adapters: adapters.filter { !$0.iface.isWiFi },
+            words: ("Link up", "Link down"),
+            isOn: { model.settings.wiredEnabled($0) },
+            set: { iface, on in
+                model.settings.setWiredEnabled(iface, on)
+                model.selectionChanged()
+            }
+        )
         .sheet(item: $renaming) { iface in
             RenameSheet(iface: iface, name: $draftName, save: { saveName(iface.bsdName, $0); renaming = nil }, cancel: { renaming = nil })
         }
+
+        section(
+            title: "Controlled Wi-Fi",
+            subtitle: "These adapters get switched on/off.",
+            empty: "No Wi-Fi adapter found.",
+            adapters: adapters.filter(\.iface.isWiFi),
+            words: ("On", "Off"),
+            isOn: { model.settings.wifiEnabled($0.bsdName) },
+            set: { iface, on in
+                model.settings.setWiFiEnabled(iface.bsdName, on)
+                model.selectionChanged()
+            }
+        )
     }
 
     private func startRename(_ iface: NetInterface) {
@@ -247,190 +246,195 @@ struct ConfigView: View {
 
     private func saveName(_ bsd: String, _ name: String?) {
         model.settings.setLabel(bsd, name)
-        tick &+= 1 // redraw rows now, not at the next 2 s refresh
     }
 
     // MARK: Switching
 
-    private var switching: some View {
-        Form {
-            Section {
-                LabeledContent("Shortcut") {
-                    HStack {
-                        if HotKey.inUse {
-                            Label {
-                                Text("Used by another app. Record another.").foregroundStyle(.secondary)
-                            } icon: {
-                                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                            }
-                            .font(.callout)
-                        }
-                        Button(recorder.recording ? "Press keys… (Esc cancels)" : model.settings.hotKey.label) {
-                            recorder.toggle(current: model.settings.hotKey, save: model.setHotKey)
-                        }
-                        .accessibilityLabel("Shortcut")
-                        .accessibilityValue(recorder.recording ? "Press keys" : model.settings.hotKey.label)
-                    }
+    @ViewBuilder private var switching: some View {
+        PDGroup("Switch to Wi-Fi") {
+            PDLine("Shortcut", problem: HotKey.inUse ? "Used by another app. Record another." : "") {
+                Button(recorder.recording ? "Press keys… (Esc cancels)" : model.settings.hotKey.label) {
+                    recorder.toggle(current: model.settings.hotKey, save: model.setHotKey)
                 }
-            } header: {
-                Text("Switch to Wi-Fi")
-            } footer: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Before unplugging the LAN: turns Wi-Fi on, checks it reaches the internet, moves traffic to it (connection protection), then tells you it's safe to unplug. Changed your mind? Press it again (or Back to LAN in the menu) while still plugged in.")
-                    Text("Global: works in every app and wins over the same keys inside apps (e.g. cmux). Needs ⌃, ⌥ or ⌘.")
-                }
+                .pdButton(small: true, tip: "Record another shortcut")
+                .accessibilityLabel("Shortcut")
+                .accessibilityValue(recorder.recording ? "Press keys" : model.settings.hotKey.label)
             }
+            explanation(
+                "Before unplugging the LAN: turns Wi-Fi on, checks it reaches the internet, moves traffic to it (connection protection), then tells you it's safe to unplug. Changed your mind? Press it again (or Back to LAN in the menu) while still plugged in.",
+                "Global: works in every app and wins over the same keys inside apps (e.g. cmux). Needs ⌃, ⌥ or ⌘.")
+        }
 
-            Section("Notifications") {
-                Toggle("Banner when Wi-Fi turns off", isOn: Binding(
-                    get: { model.settings.notifyMovedToLAN },
-                    set: { model.settings.notifyMovedToLAN = $0 }
-                ))
-                Toggle("Banner when Wi-Fi turns back on", isOn: Binding(
-                    get: { model.settings.notificationsEnabled },
-                    set: { model.settings.notificationsEnabled = $0 }
-                ))
-                Toggle("Progress window while switching", isOn: Binding(
-                    get: { model.settings.switchProgressPopup },
-                    set: { model.settings.switchProgressPopup = $0 }
-                ))
-                Toggle("“Safe to unplug” alert", isOn: Binding(
-                    get: { model.settings.safeToUnplugPopup },
-                    set: { model.settings.safeToUnplugPopup = $0 }
-                ))
-            }
+        PDGroup("Notifications") {
+            PDToggle("Banner when Wi-Fi turns off", isOn: Binding(
+                get: { model.settings.notifyMovedToLAN },
+                set: { model.settings.notifyMovedToLAN = $0 }
+            ))
+            PDToggle("Banner when Wi-Fi turns back on", isOn: Binding(
+                get: { model.settings.notificationsEnabled },
+                set: { model.settings.notificationsEnabled = $0 }
+            ))
+            PDToggle("Progress window while switching", isOn: Binding(
+                get: { model.settings.switchProgressPopup },
+                set: { model.settings.switchProgressPopup = $0 }
+            ))
+            PDToggle("“Safe to unplug” alert", isOn: Binding(
+                get: { model.settings.safeToUnplugPopup },
+                set: { model.settings.safeToUnplugPopup = $0 }
+            ))
         }
     }
 
     // MARK: Protection
 
-    private var protection: some View {
-        Form {
-            Section {
-                if NetHelper.installed {
-                    Toggle("Protect connections", isOn: Binding(
-                        get: { model.settings.protectionEnabled },
-                        set: { model.setProtection($0) }
+    @ViewBuilder private var protection: some View {
+        PDGroup("Connection protection") {
+            if NetHelper.installed {
+                PDToggle("Protect connections", isOn: Binding(
+                    get: { model.settings.protectionEnabled },
+                    set: { model.setProtection($0) }
+                ))
+                if let net = model.protection.currentNetwork {
+                    PDToggle("Protect this network (\(net.split(separator: "@").first ?? ""))", isOn: Binding(
+                        get: { model.settings.protectedNetworks.contains(net) },
+                        set: { model.setProtectThisNetwork($0) }
                     ))
-                    if let net = model.protection.currentNetwork {
-                        Toggle("Protect this network (\(net.split(separator: "@").first ?? ""))", isOn: Binding(
-                            get: { model.settings.protectedNetworks.contains(net) },
-                            set: { model.setProtectThisNetwork($0) }
-                        ))
-                    }
-                    LabeledContent("Status", value: model.protection.status)
+                }
+                PDLine("Status") {
+                    Text(model.protection.status).foregroundStyle(Theme.look.secondaryInk).textSelection(.enabled)
+                }
+                PDBlock {
                     HStack {
                         if NetHelper.outdated {
                             Button("Update helper…") { NetHelper.install() }
+                                .pdButton(small: true, tip: "Install this version's helper (admin password)")
                         }
                         Button("Uninstall helper…") { model.setProtection(false); NetHelper.remove() }
+                            .pdButton(small: true, tip: "Remove the helper (admin password)")
                     }
-                } else {
+                }
+            } else {
+                PDBlock {
                     Button("Install helper… (admin password once)") { NetHelper.install() }
-                }
-            } header: {
-                Text("Connection protection")
-            } footer: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Keeps connections (agents, VPNs, downloads) alive when you plug or unplug the LAN: traffic uses a stable address that moves between LAN and Wi-Fi. Only on networks where LAN and Wi-Fi share a router. IPv4 only. Not for full-tunnel VPNs (\"send all traffic\") — split-tunnel VPNs like Pritunl and Tailscale are fine.")
-                    Text("Installs a root helper (\(NetHelper.helperPath)), a guardian that removes everything if the network looks wrong, and a sudo rule for that helper only.")
+                        .pdButton(small: true, tip: "Install the helper that protects connections")
                 }
             }
-
-            Section("Panic") {
-                Text("In the menu: Restore Normal Networking (Panic).")
-                Text("In Terminal: sudo \(NetHelper.helperPath) panic")
-                Text("Without the helper: run `sudo -s`, then paste the one-liner from the README (section “Panic”).")
-                Text("Or restart the Mac.")
-            }
-            .textSelection(.enabled)
+            explanation(
+                "Keeps connections (agents, VPNs, downloads) alive when you plug or unplug the LAN: traffic uses a stable address that moves between LAN and Wi-Fi. Only on networks where LAN and Wi-Fi share a router. IPv4 only. Not for full-tunnel VPNs (\"send all traffic\") — split-tunnel VPNs like Pritunl and Tailscale are fine.",
+                "Installs a root helper (\(NetHelper.helperPath)), a guardian that removes everything if the network looks wrong, and a sudo rule for that helper only.")
         }
+
+        PDGroup("Panic") {
+            panicLine("In the menu: Restore Normal Networking (Panic).")
+            panicLine("In Terminal: sudo \(NetHelper.helperPath) panic")
+            panicLine("Without the helper: run `sudo -s`, then paste the one-liner from the README (section “Panic”).")
+            panicLine("Or restart the Mac.")
+        }
+        .textSelection(.enabled)
+    }
+
+    /// What LanGuard does to the network, in full: never folded behind "More".
+    private func explanation(_ first: String, _ second: String) -> some View {
+        PDBlock {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(first)
+                Text(second)
+            }
+            .font(PDType.font(11.5))
+            .foregroundStyle(Theme.look.secondaryInk)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func panicLine(_ text: LocalizedStringKey) -> some View {
+        PDBlock { Text(text).fixedSize(horizontal: false, vertical: true) }
     }
 
     // MARK: About
 
-    private var about: some View {
-        Form {
-            Section {
+    @ViewBuilder private var about: some View {
+        PDGroup {
+            PDBlock {
                 HStack(spacing: 10) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 40, height: 40).accessibilityHidden(true)
                     VStack(alignment: .leading) {
-                        Text("LanGuard").font(.headline)
-                        Text("Version \(AboutInfo.version)").font(.caption).foregroundStyle(.secondary)
+                        Text("LanGuard").font(PDType.title)
+                        Text("Version \(AboutInfo.version)").font(PDType.font(11.5)).foregroundStyle(Theme.look.secondaryInk)
                     }
                     Spacer()
                     Button("About LanGuard") { AboutWindow.show() }
+                        .pdButton(small: true, tip: "Version, links and who made it")
                     Button("Welcome Guide…") { WelcomeWindow.show() }
+                        .pdButton(small: true, tip: "Show the welcome window again")
                 }
-                if let check = AboutInfo.checkForUpdates {
-                    Button("Check for Updates…") { check() }
-                }
-                Button("Support on Ko-fi ☕") { NSWorkspace.shared.open(AboutInfo.koFi) }
-                    .buttonStyle(.borderedProminent).tint(Theme.controls)
             }
+            if let check = AboutInfo.checkForUpdates {
+                PDBlock {
+                    Button("Check for Updates…") { check() }.pdButton(small: true, tip: "Look for a newer version")
+                }
+            }
+            PDBlock {
+                Button("Support on Ko-fi ☕") { NSWorkspace.shared.open(AboutInfo.koFi) }
+                    .pdButton(.filled, small: true, tip: "Open Ko-fi in the browser")
+            }
+        }
 
-            Section {
-                Toggle("Enable debug logging", isOn: Binding(
-                    get: { model.settings.debugLoggingEnabled },
-                    set: {
-                        model.settings.debugLoggingEnabled = $0
-                        if $0 { Log.write("--- debug logging enabled from Settings ---") }
-                    }
-                ))
+        PDGroup("Debug", caption: "Writes a log to ~/Library/Logs/LanGuard. Turn this on, reproduce the issue, then send us the log file.") {
+            PDToggle("Enable debug logging", isOn: Binding(
+                get: { model.settings.debugLoggingEnabled },
+                set: {
+                    model.settings.debugLoggingEnabled = $0
+                    if $0 { Log.write("--- debug logging enabled from Settings ---") }
+                }
+            ))
+            PDBlock {
                 HStack {
                     Button("Reveal Logs in Finder") { Log.revealInFinder() }
+                        .pdButton(small: true, tip: "Show the log file in Finder")
                     Button("Clear Logs") { Log.clear() }
+                        .pdButton(small: true, tip: "Delete the log files")
                 }
-            } header: {
-                Text("Debug")
-            } footer: {
-                Text("Writes a log to ~/Library/Logs/LanGuard. Turn this on, reproduce the issue, then send us the log file.")
             }
         }
     }
 
-    @ViewBuilder
     private func section(
         title: String,
         subtitle: String,
         empty: String,
-        interfaces: [NetInterface],
-        isActive: @escaping (NetInterface) -> Bool,
+        adapters: [PanelState.Adapter],
         words: (active: String, inactive: String),
         isOn: @escaping (NetInterface) -> Bool,
         set: @escaping (NetInterface, Bool) -> Void
     ) -> some View {
-        Section {
-            if interfaces.isEmpty {
-                Text(empty).foregroundStyle(.secondary)
+        PDGroup(title, caption: subtitle) {
+            if adapters.isEmpty {
+                PDNothing(empty)
             } else {
-                ForEach(interfaces) { iface in
-                    let active = isActive(iface) // one read per row: it can shell out to ifconfig
-                    Toggle(isOn: Binding(
-                        get: { isOn(iface) },
-                        set: { set(iface, $0) }
-                    )) {
-                        HStack(spacing: 8) {
-                            Image(systemName: active ? "circle.fill" : "circle")
-                                .foregroundStyle(active ? Color.green : Color.secondary)
-                                .imageScale(.small)
-                                .accessibilityHidden(true)
-                            Text(iface.label)
-                            Text(active ? words.active : words.inactive)
-                                .foregroundStyle(.secondary)
-                            if iface.isVirtual {
-                                Text("virtual")
-                                    .font(.caption2)
-                                    .padding(.horizontal, 5).padding(.vertical, 1)
-                                    .background(Color.secondary.opacity(0.15), in: Capsule())
-                                    .foregroundStyle(.secondary)
+                ForEach(adapters) { adapter in
+                    let iface = adapter.iface
+                    let state = adapter.active ? words.active : words.inactive
+                    PDLine(iface.name, caption: iface.details, strong: true) {
+                        HStack(spacing: PDSpace.gap) {
+                            Group {
+                                PDPill(state, symbol: adapter.active ? "circle.fill" : "circle", role: adapter.active ? .news : .quiet)
+                                if iface.isVirtual { PDPill("virtual", symbol: "square.dashed", role: .quiet) }
                             }
+                            .accessibilityHidden(true)  // the switch says them
                             Button { startRename(iface) } label: { Image(systemName: "pencil") }
-                                .buttonStyle(.borderless)
-                                .help("Rename in LanGuard only")
+                                .pdButton(small: true, tip: "Rename in LanGuard only")
                                 .accessibilityLabel("Rename \(iface.name) in LanGuard")
+                            Toggle(iface.label, isOn: Binding(
+                                get: { isOn(iface) },
+                                set: { set(iface, $0) }
+                            ))
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                            .accessibilityLabel([iface.label, state, iface.isVirtual ? "virtual" : ""].filter { !$0.isEmpty }.joined(separator: ", "))
                         }
                     }
+                    .contentShape(Rectangle())
                     .contextMenu {
                         Button("Rename…") { startRename(iface) }
                         Button("Reset to macOS Name") { saveName(iface.bsdName, nil) }
@@ -438,10 +442,6 @@ struct ConfigView: View {
                     }
                 }
             }
-        } header: {
-            Text(title)
-        } footer: {
-            Text(subtitle)
         }
     }
 }
@@ -591,7 +591,7 @@ struct RenameSheet: View {
         PDSheet("Rename Adapter in LanGuard",
                 text: "Only LanGuard uses this name. It doesn't change the adapter's name in macOS (System Settings > Network), which stays \"\(iface.macOSName)\".",
                 icon: "pencil") {
-            TextField("Name", text: $name, prompt: Text(iface.macOSName)).textFieldStyle(.roundedBorder).labelsHidden()
+            TextField("Name", text: $name, prompt: Theme.look.example(iface.macOSName)).labelsHidden().pdField()
         } buttons: {
             if iface.customName != nil {
                 Button("Reset to macOS Name") { save(nil) }.pdButton(tip: "Use \(iface.macOSName) again")

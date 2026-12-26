@@ -41,11 +41,11 @@ final class ScreenshotRenderTests: XCTestCase {
             let panel = LanPanelView(state: PanelTests.docked(), actions: PanelActions())
             try render(panel, size: NSHostingView(rootView: panel).fittingSize, to: dark ? "panel-dark.png" : "panel.png", dir: dir, dark: dark)
         }
-        // Last: its live window reads links while it redraws, which must not happen under another picture.
-        let model = AppModel()
-        for (pane, name) in [(ConfigView.Pane.interfaces, "settings-interfaces.png")] {
-            try render(ConfigView(model: model, pane: pane), size: CGSize(width: 520, height: 500), to: name, dir: dir)
-        }
+        let was = UserDefaults.standard.string(forKey: "settingsTab")
+        defer { UserDefaults.standard.set(was, forKey: "settingsTab") }
+        UserDefaults.standard.set("Interfaces", forKey: "settingsTab")
+        let settings = SettingsRoot(model: AppModel(), feed: PanelFeed(state: PanelTests.docked())).windowLook()
+        try render(settings, size: CGSize(width: 780, height: 480), to: "settings-interfaces.png", dir: dir)
     }
 
     /// Every Guide and What's New page, light and dark: `tour-<id>.png`, `tour-<id>-dark.png`, `news-<id>…`.
@@ -87,7 +87,7 @@ final class ScreenshotRenderTests: XCTestCase {
                 if kind == .bug { model.title = "Wi-Fi stayed on after plugging in the dock"; model.details = "The LAN came up but Wi-Fi never turned off." }
                 try render(FeedbackForm(model: model).background(window), size: CGSize(width: 500, height: 470), to: "form-\(kind.rawValue)-\(mode).png", dir: dir, dark: dark)
             }
-            try render(ConfigView(model: AppModel(), pane: .general), size: CGSize(width: 520, height: 420), to: "settings-general-\(mode).png", dir: dir, dark: dark)
+            try render(ConfigView(model: AppModel(), pane: .general, adapters: []).windowLook(), size: CGSize(width: 584, height: 420), to: "settings-general-\(mode).png", dir: dir, dark: dark)
         }
     }
 }

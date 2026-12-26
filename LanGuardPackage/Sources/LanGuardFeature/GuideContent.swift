@@ -197,31 +197,32 @@ struct GuidePicture: View {
     private var interfaces: some View {
         pane("Interfaces") {
             Text("Wired triggers").font(.headline)
-            adapter("Desk dock  (USB 10/100/1000 LAN, en7)", "Link up", active: true, on: true)
-            adapter("Thunderbolt Bridge  (bridge0)", "Link down", active: false, on: false, virtual: true)
+            adapter("Desk dock", "USB 10/100/1000 LAN, en7", "Link up", active: true, on: true)
+            adapter("Thunderbolt Bridge", "bridge0", "Link down", active: false, on: false, virtual: true)
             Text("Controlled Wi-Fi").font(.headline).padding(.top, 6)
-            adapter("Wi-Fi  (en0)", "Off", active: false, on: true)
+            adapter("Wi-Fi", "en0", "Off", active: false, on: true)
         }
     }
 
-    private func adapter(_ name: String, _ word: String, active: Bool, on: Bool, virtual: Bool = false) -> some View {
+    private func adapter(_ name: String, _ details: String, _ word: String, active: Bool, on: Bool, virtual: Bool = false) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: active ? "circle.fill" : "circle")
-                .foregroundStyle(active ? Color.green : Color.secondary)
-                .imageScale(.small)
-            Text(name)
-            Text(word).foregroundStyle(.secondary)
-            if virtual {
-                Text("virtual")
-                    .font(.caption2)
-                    .padding(.horizontal, 5).padding(.vertical, 1)
-                    .background(Color.secondary.opacity(0.15), in: Capsule())
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name).fontWeight(.semibold)
+                Text(details).font(.system(size: 10.5)).foregroundStyle(.secondary)
             }
-            Image(systemName: "pencil").foregroundStyle(.secondary)
             Spacer()
+            chip(word, active ? "circle.fill" : "circle", tinted: active)
+            if virtual { chip("virtual", "square.dashed", tinted: false) }
+            Image(systemName: "pencil").foregroundStyle(.secondary)
             toggle(on)
         }
+    }
+
+    private func chip(_ word: String, _ symbol: String, tinted: Bool) -> some View {
+        Label(word, systemImage: symbol).font(.system(size: 10, weight: .semibold))
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(.quaternary, in: Capsule())
+            .foregroundStyle(tinted ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
     }
 
     private var protection: some View {
@@ -253,33 +254,35 @@ struct GuidePicture: View {
         }
     }
 
-    /// A Settings window with its toolbar tabs, the named one selected, and a grouped form.
+    /// A Settings window: the pages beside a sidebar, the named one open, and its group.
     private func pane<Content: View>(_ selected: String, @ViewBuilder content: () -> Content) -> some View {
-        let tabs: [(String, String)] = [("General", "gearshape"), ("Interfaces", "cable.connector"),
-                                        ("Switching", "arrow.left.arrow.right"), ("Protection", "lock.shield"), ("About", "info.circle")]
-        return VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                ForEach(tabs, id: \.0) { tab in
-                    VStack(spacing: 2) {
-                        Image(systemName: tab.1).font(.system(size: 15))
-                        Text(tab.0).font(.system(size: 10))
-                    }
-                    .frame(width: 66, height: 40)
-                    .foregroundStyle(tab.0 == selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    .background(tab.0 == selected ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 6))
+        let pages: [(String, String)] = [("General", "gearshape"), ("Interfaces", "cable.connector"),
+                                         ("Switching", "arrow.left.arrow.right"), ("Protection", "lock.shield"), ("About", "info.circle")]
+        return HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(pages, id: \.0) { page in
+                    Label(page.0, systemImage: page.1).font(.system(size: 11, weight: page.0 == selected ? .bold : .regular))
+                        .padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+                        .background(page.0 == selected ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 6))
                 }
             }
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity)
+            .padding(6)
+            .frame(width: 114)
+            .frame(maxHeight: .infinity, alignment: .top)
             .background(.bar)
             Divider()
-            VStack(alignment: .leading, spacing: 8) { content() }
-                .font(.system(size: 13))
-                .padding(12)
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
-                .padding(12)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(selected).font(.system(size: 15, weight: .bold))
+                VStack(alignment: .leading, spacing: 8) { content() }
+                    .font(.system(size: 12))
+                    .padding(10)
+                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(width: 460)
+        .frame(width: 520)
+        .fixedSize(horizontal: false, vertical: true)
         .background(.background, in: RoundedRectangle(cornerRadius: 10))
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))

@@ -296,6 +296,9 @@ final class PanelFeed: ObservableObject {
     private var changes: Set<AnyCancellable> = []
     private var reading = false
 
+    /// A fixed state, for pictures and tests.
+    init(state: PanelState) { self.state = state }
+
     init(_ model: AppModel) {
         state = PanelState(model)
         // objectWillChange comes before the change: read a turn later.
