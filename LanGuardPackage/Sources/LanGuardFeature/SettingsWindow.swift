@@ -70,6 +70,7 @@ public final class SettingsWindow {
             // Frame autosave and `settingsTab` restore the place and the page on the next open.
             Task { @MainActor [weak self] in
                 for await _ in NotificationCenter.default.notifications(named: NSWindow.willCloseNotification, object: w) { break }
+                ShortcutRecorder.shared.cancel()
                 self?.window = nil
             }
         }

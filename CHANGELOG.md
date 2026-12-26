@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings has its pages in a sidebar, in the look of the panel, with the same settings, words and defaults. Settings also no longer reads adapter links while it is drawing, which could crash it.
 - A new look, shared with the author's other menu-bar apps: soft colours in light and dark, rounded type, clear buttons. The switch progress window, the "Safe to unplug" alert, Rename Adapter, Welcome and About match. How LanGuard switches and protects your network did not change.
 
+### Fixed
+- Recording a new shortcut now stops when you leave the Switching page or the Settings window, and the old shortcut stays.
+
 ## [1.7.1] - 2026-12-25
 
 ### Fixed

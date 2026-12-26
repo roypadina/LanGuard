@@ -260,6 +260,7 @@ struct ConfigView: View {
                 .accessibilityLabel("Shortcut")
                 .accessibilityValue(recorder.recording ? "Press keys" : model.settings.hotKey.label)
             }
+            .onDisappear { recorder.cancel() }  // another page was opened
             explanation(
                 "Before unplugging the LAN: turns Wi-Fi on, checks it reaches the internet, moves traffic to it (connection protection), then tells you it's safe to unplug. Changed your mind? Press it again (or Back to LAN in the menu) while still plugged in.",
                 "Global: works in every app and wins over the same keys inside apps (e.g. cmux). Needs ⌃, ⌥ or ⌘.")
@@ -453,15 +454,24 @@ struct ConfigView: View {
 final class ShortcutRecorder: ObservableObject {
     static let shared = ShortcutRecorder()
     @Published private(set) var recording = false
+    /// Replaced by tests.
+    var register: (HotKeyCombo) -> Void = HotKey.register, unregister: () -> Void = HotKey.unregister
     private var monitor: Any?
+    private var away: NSObjectProtocol?
+    private var kept: HotKeyCombo?
 
     func toggle(current: HotKeyCombo, save: @escaping (HotKeyCombo) -> Void) {
-        if recording { finish(); HotKey.register(current); return }
-        HotKey.unregister() // so pressing the current combo records it instead of firing it
+        if recording { return cancel() }
+        unregister() // so pressing the current combo records it instead of firing it
         recording = true
+        kept = current
+        // Another window or app takes the keys: the user left, and the global shortcut must work again.
+        away = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.cancel()
+        }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
-            if event.keyCode == 53 { self.finish(); HotKey.register(current); return nil } // Esc
+            if event.keyCode == 53 { self.cancel(); return nil } // Esc
             guard let combo = HotKeyCombo(keyCode: event.keyCode, flags: event.modifierFlags,
                                           characters: event.charactersIgnoringModifiers) else {
                 NSSound.beep() // needs ⌃, ⌥ or ⌘
@@ -473,9 +483,17 @@ final class ShortcutRecorder: ObservableObject {
         }
     }
 
+    /// Ends recording and keeps the old shortcut. Nothing while not recording.
+    func cancel() {
+        guard recording, let kept else { return }
+        finish()
+        register(kept)
+    }
+
     private func finish() {
         if let monitor { NSEvent.removeMonitor(monitor) }
-        monitor = nil
+        if let away { NotificationCenter.default.removeObserver(away) }
+        (monitor, away) = (nil, nil)
         recording = false
     }
 }
