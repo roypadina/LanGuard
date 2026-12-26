@@ -456,6 +456,7 @@ final class ShortcutRecorder: ObservableObject {
     @Published private(set) var recording = false
     /// Replaced by tests.
     var register: (HotKeyCombo) -> Void = HotKey.register, unregister: () -> Void = HotKey.unregister
+    var beep: () -> Void = { NSSound.beep() }
     private var monitor: Any?
     private var away: NSObjectProtocol?
     private var kept: HotKeyCombo?
@@ -474,7 +475,7 @@ final class ShortcutRecorder: ObservableObject {
             if event.keyCode == 53 { self.cancel(); return nil } // Esc
             guard let combo = HotKeyCombo(keyCode: event.keyCode, flags: event.modifierFlags,
                                           characters: event.charactersIgnoringModifiers) else {
-                NSSound.beep() // needs ⌃, ⌥ or ⌘
+                self.beep() // needs ⌃, ⌥ or ⌘
                 return nil
             }
             self.finish()

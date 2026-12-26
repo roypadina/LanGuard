@@ -299,8 +299,9 @@ final class PanelFeed: ObservableObject {
     /// A fixed state, for pictures and tests.
     init(state: PanelState) { self.state = state }
 
-    init(_ model: AppModel) {
-        state = PanelState(model)
+    /// `read` is replaced by tests: made-up adapters instead of this Mac's.
+    init(_ model: AppModel, read: @escaping (AppModel) -> PanelState = PanelState.init) {
+        state = read(model)
         // objectWillChange comes before the change: read a turn later.
         model.objectWillChange.map { _ in }.merge(with: Timer.publish(every: 2, on: .main, in: .common).autoconnect().map { _ in })
             .receive(on: DispatchQueue.main)
@@ -308,7 +309,7 @@ final class PanelFeed: ObservableObject {
                 MainActor.assumeIsolated {
                     guard let self, !self.reading else { return }
                     self.reading = true
-                    self.state = PanelState(model)
+                    self.state = read(model)
                     self.reading = false
                 }
             }

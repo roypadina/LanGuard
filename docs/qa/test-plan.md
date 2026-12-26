@@ -129,6 +129,22 @@ What the daily report says about Roy's other apps, and that it never says more.
 - Evidence: FeedbackKit.swift:39; commit 873f6ab; CHANGELOG Fixed.
 - Discriminates: restoring the old string fails on the exact match and on the forbidden words.
 
+### PN, SR — Panel and shortcut recording (round 2, unreleased panel + Settings sidebar)
+Made-up adapters, test closures as actions, buttons pressed through the in-process accessibility tree, key events through `NSApp.sendEvent`; no window is shown, nothing reaches the helper or the network. `QAPanelTests.swift`. Not testable this way (code read): the `actions` wiring in `StatusItem.swift` to the running model, and its `closing` guard against a second Return.
+
+#### PN-01 | P0 | unit | GUARD | Several wired adapters: each link has its own card and switch, header says LAN
+#### PN-02 | P0 | unit | GUARD | No wired adapter: says so, header says Wi-Fi, Switch to Wi-Fi does nothing
+#### PN-03 | P0 | unit | GUARD | No link and Wi-Fi off: header and card say it
+#### PN-04 | P0 | unit | GUARD | The open panel follows a model change at once and a silent change within the 2 s tick
+#### PN-05 | P0 | unit | GUARD | Cable pulled while the panel is open: card, header and button follow
+#### PN-06 | P0 | unit | GUARD | Protection off, on, panicked, failed, paused: pill and Panic / Re-Enable buttons
+#### PN-07 | P0 | unit | GUARD | Switch, Panic, Re-Enable, Settings, Back to LAN each call their action once
+#### PN-08 | P0 | unit | GUARD | Auto-Toggle and an adapter switch call once with the new value and the right adapter
+#### SR-01 | P0 | unit | GUARD | A Settings redraw and the page's 2 s refresh do not end a shortcut recording
+#### SR-02 | P0 | unit | GUARD | A recorded combo is saved once; the next key press is not recorded
+#### SR-03 | P0 | unit | GUARD | Return or a plain key while recording is refused: nothing saved, still recording
+#### SR-04 | P0 | unit | GUARD | Escape ends the recording and registers the old shortcut once
+
 ## 3. Harness
 Smallest first. No app-source change is planned (lead: prefer none).
 - H0. `Scripts/qa.sh` does not exist in the repo (lead installs it before batch B1; CONFIG: SwiftPM, `swift test --parallel` from `LanGuardPackage`, `TEST_DIR=LanGuardPackage/Tests`, `SCRUB_RE` adds `LANGUARD_TEST|RENDER_FEEDBACK|RENDER_GUIDE|RENDER_SCREENSHOTS`). `QACase.swift` is copied into `LanGuardPackage/Tests/LanGuardFeatureTests/`. New test files there: `QAInterfaceTests.swift` (IN, SC) and `QAUsageTests.swift` (UD, FB).
