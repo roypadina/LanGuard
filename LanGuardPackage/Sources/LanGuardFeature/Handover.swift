@@ -161,12 +161,9 @@ public final class Handover: ObservableObject {
     private func popup(_ title: String, _ text: String) {
         guard settings.safeToUnplugPopup else { return }
         DispatchQueue.main.async {
-            let alert = NSAlert()
-            alert.messageText = title
-            alert.informativeText = text
             NSApp.activate(ignoringOtherApps: true)
             self.popupOpen = true
-            alert.runModal()
+            SwitchAlert.run(title, text)
             self.popupOpen = false
         }
     }

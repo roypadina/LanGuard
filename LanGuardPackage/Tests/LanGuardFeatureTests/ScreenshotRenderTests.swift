@@ -1,16 +1,25 @@
 import XCTest
 import SwiftUI
 import AppKit
+import PadinaDesignSystem
 @testable import LanGuardFeature
 
 /// Dev-only: renders README screenshots offscreen. Skipped unless RENDER_SCREENSHOTS=<output dir>.
 /// Usage: RENDER_SCREENSHOTS=$PWD/../docs/screenshots swift test --filter ScreenshotRenderTests
 @MainActor
 final class ScreenshotRenderTests: XCTestCase {
+    /// Drawn as the active window, or switches have no colour.
+    private final class ActiveWindow: NSWindow {
+        override var isKeyWindow: Bool { true }
+        @objc(_hasActiveAppearance) var active: Bool { true }
+        @objc(hasKeyAppearance) var keyAppearance: Bool { true }
+    }
+
     private func render<V: View>(_ view: V, size: CGSize, to name: String, dir: String, dark: Bool = false) throws {
         let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height).environment(\.controlActiveState, .key))
         host.frame = NSRect(origin: .zero, size: size)
-        let win = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        let win = ActiveWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        win.isReleasedWhenClosed = false
         win.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         win.contentView = host
         host.layoutSubtreeIfNeeded()
@@ -25,6 +34,14 @@ final class ScreenshotRenderTests: XCTestCase {
         guard let dir = ProcessInfo.processInfo.environment["RENDER_SCREENSHOTS"] else {
             throw XCTSkip("set RENDER_SCREENSHOTS=<dir> to render")
         }
+        _ = NSApplication.shared
+        PDApp.icon = NSImage(contentsOf: URL(fileURLWithPath: #filePath).appendingPathComponent("../../../../LanGuard/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png").standardizedFileURL)
+        for dark in [false, true] {
+            NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let panel = LanPanelView(state: PanelTests.docked(), actions: PanelActions())
+            try render(panel, size: NSHostingView(rootView: panel).fittingSize, to: dark ? "panel-dark.png" : "panel.png", dir: dir, dark: dark)
+        }
+        // Last: its live window reads links while it redraws, which must not happen under another picture.
         let model = AppModel()
         for (pane, name) in [(ConfigView.Pane.interfaces, "settings-interfaces.png")] {
             try render(ConfigView(model: model, pane: pane), size: CGSize(width: 520, height: 500), to: name, dir: dir)

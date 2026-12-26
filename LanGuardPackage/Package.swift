@@ -14,9 +14,13 @@ let package = Package(
             targets: ["LanGuardFeature"]
         ),
     ],
+    dependencies: [
+        .package(url: "https://github.com/roypadina/PadinaDesignSystem", exact: "0.1.5"),  // the shared look: a new version may change it
+    ],
     targets: [
         .target(
             name: "LanGuardFeature",
+            dependencies: ["PadinaDesignSystem"],
             resources: [
                 .copy("Resources/languard-net.sh"),
                 .copy("Resources/com.roypadina.languard-net.plist"),

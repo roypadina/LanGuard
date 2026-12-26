@@ -54,27 +54,3 @@ public enum MenuIconStyle: String, CaseIterable, Identifiable, Sendable {
         }
     }
 }
-
-/// The MenuBarExtra label view — renders the current state in the chosen style.
-public struct MenuBarLabel: View {
-    @ObservedObject var model: AppModel
-    public init(model: AppModel) { self.model = model }
-
-    public var body: some View {
-        let state = model.menuState
-        switch model.settings.menuIconStyle {
-        case .symbol:
-            Image(systemName: state.symbol)
-                .accessibilityLabel(state.accessibilityName)
-        case .symbolWithLabel:
-            HStack(spacing: 3) {
-                Image(systemName: state.symbol)
-                Text(state.label)
-            }
-            .accessibilityLabel(state.accessibilityName)
-        case .label:
-            Text(state.label)
-                .accessibilityLabel(state.accessibilityName)
-        }
-    }
-}

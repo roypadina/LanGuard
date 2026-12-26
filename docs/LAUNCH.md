@@ -117,7 +117,7 @@ Per-interface config. You pick which wired adapters count as a trigger and which
 
 There's also the usual small stuff: optional toggle notifications, a configurable menu-bar indicator (LAN/Wi-Fi/Off), a master pause switch, and start-at-login via a self-healing login item.
 
-On the technical side: native Swift 5 / SwiftUI using MenuBarExtra. Wi-Fi power goes through CoreWLAN, link state comes from SystemConfiguration (SCDynamicStore callbacks), with an ifconfig read as a fallback. No sudo, no admin rights, no privileged helper, and it never uses networksetup. It's un-sandboxed (CoreWLAN power + login-item management need it). It makes no network calls of its own besides a daily update check, no ads, no tracking. The edge decision logic is dependency-injected and unit-tested.
+On the technical side: native Swift 5 / SwiftUI. Wi-Fi power goes through CoreWLAN, link state comes from SystemConfiguration (SCDynamicStore callbacks), with an ifconfig read as a fallback. No sudo, no admin rights, no privileged helper, and it never uses networksetup. It's un-sandboxed (CoreWLAN power + login-item management need it). It makes no network calls of its own besides a daily update check, no ads, no tracking. The edge decision logic is dependency-injected and unit-tested.
 
 Honest limitations:
 - It's brand new. Very few stars, not much real-world mileage yet, so expect rough edges and please file issues.
@@ -180,14 +180,14 @@ Source: https://github.com/roypadina/LanGuard
 ```
 
 ### Reddit — r/swift
-**Title:** `LanGuard: a SwiftUI MenuBarExtra app (CoreWLAN + SystemConfiguration) that toggles Wi-Fi on Ethernet plug/unplug — source MIT`
+**Title:** `LanGuard: a SwiftUI menu-bar app (CoreWLAN + SystemConfiguration) that toggles Wi-Fi on Ethernet plug/unplug — source MIT`
 **Body:**
 ```
 I'm the author; sharing the source since the CoreWLAN / SystemConfiguration bits might be useful.
 
 - Wi-Fi power via CoreWLAN setPower; link/IPv4 state via SCDynamicStore callbacks (ifconfig fallback).
 - Wake handling via NSWorkspace.didWakeNotification; last wired state persisted so a sleep transition is seen as an edge on wake.
-- SwiftUI MenuBarExtra + a Settings window.
+- SwiftUI in an NSStatusItem popover + a Settings window.
 - Decision logic is a separate, edge-triggered ToggleEngine with injected dependencies — unit-tested without hardware (swift test, no NIC needed).
 - Login item via SMAppService, re-registers if the bundle path changes.
 

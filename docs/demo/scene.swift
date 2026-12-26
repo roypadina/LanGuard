@@ -1,32 +1,9 @@
-// LanGuard demo: status item from the real MenuState (MenuIcon.swift, compiled unchanged; "Icon + label" style), menu rows copied
-// verbatim from MenuContent (Views.swift), the real "Safe to unplug LAN" alert built the way Handover.popup builds it (an NSAlert,
-// drawn into a bitmap, never shown), progress window text from SwitchProgressView (Views.swift:560-575). Made-up data only: wired
-// adapter en7 "USB 10/100/1000 LAN", Wi-Fi en0, stable address 192.168.1.240. Nothing on the network is touched.
+// LanGuard demo: the app's real panel (LanPanelView), progress window (SwitchProgressView's words) and alert (SwitchAlertView), compiled
+// from its sources and drawn into bitmaps, never shown. Status item from the real MenuState ("Icon + label" style). Made-up data only:
+// wired adapter en7 "USB 10/100/1000 LAN", Wi-Fi en0, stable address 192.168.1.240. Nothing on the network is touched.
 import AppKit
+import PadinaDesignSystem
 import SwiftUI
-
-// MARK: - menu rows (Views.swift MenuContent, state: LAN plugged in, protection on, Wi-Fi off)
-
-private let hotKey = "⌃⌥⇧⌘L"  // Handover.swift:209 HotKeyCombo.default.label
-private let menuRows: [MenuMock.Row] = [
-    .item("Restore Normal Networking (Panic)", symbol: "exclamationmark.triangle"),  // :19  shown while the helper is installed (protection is on)
-    .separator,                                                                     // :25
-    .item("Wired: en7  ·  Wi-Fi: off", enabled: false),                             // :37  AppModel.swift:195-198 statusLine
-    .item("Protection: On · 192.168.1.240 on en7", enabled: false),                 // :38  Protection.swift:251
-    .separator,                                                                     // :41  (handover.status is nil once the LAN move finished, Handover.swift:58)
-    .item("Switch to Wi-Fi (Safe Unplug)   \(hotKey)"),                             // :46  enabled: wiredUp
-    .item("Auto-Toggle Wi-Fi", symbol: "checkmark"),                                // :50  Toggle, on by default (AppSettings.swift:107)
-    .separator,                                                                     // :55
-    .item("Check for Updates…"),                                                    // :58  Updates.swift menuTitle (no update found)
-    .item("Settings…", key: "⌘,"),                                                  // :61
-    .item("About LanGuard"),                                                        // :64
-    .item("LanGuard Guide"),                                                        // :69
-    .item("What's New in LanGuard"),                                                // :79  shown once a released news page exists (1.5.0)
-    .item("Support on Ko-fi ☕"),                                                    // :83
-    .separator,                                                                     // :91
-    .item("Quit LanGuard", key: "⌘Q"),                                              // :93
-]
-private let switchIndex = 5
 
 // MARK: - menu bar: the kit always draws the system Wi-Fi glyph as on; while Wi-Fi is off it is redrawn as wifi.slash
 
@@ -46,7 +23,7 @@ private let switchIndex = 5
 }()
 
 @MainActor private func drawBar(_ c: Canvas, _ state: MenuState, wifiOn: Bool, active: Bool = false) -> CGRect {
-    let f = c.menuBar(app: StatusItem(symbol: state.symbol, text: state.label), appActive: active)  // MenuBarLabel, .symbolWithLabel
+    let f = c.menuBar(app: StatusItem(symbol: state.symbol, text: state.label), appActive: active)  // StatusItemController.draw, .symbolWithLabel
     if !wifiOn {
         let r = systemWiFiRect.insetBy(dx: -3, dy: 2)
         let px = CGRect(x: r.minX * Demo.scale, y: r.minY * Demo.scale, width: r.width * Demo.scale, height: r.height * Demo.scale)
@@ -62,7 +39,7 @@ private let switchIndex = 5
 
 private let appIcon = NSImage(contentsOfFile: ProcessInfo.processInfo.environment["LANGUARD_ICON"]!)!
 
-/// The "Wi-Fi off" banner Handover.toLAN posts (Handover.swift:61; lanName = the wired adapter's display name, AppModel.swift:46-49).
+/// The "Wi-Fi off" banner Handover.toLAN posts (lanName = the wired adapter's name).
 private struct BannerView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -77,47 +54,64 @@ private struct BannerView: View {
     }
 }
 
-/// SwitchProgressView (Views.swift:560-575), the floating "Switch to Wi-Fi" window; status texts from Handover.toWiFi.
+/// SwitchProgressView with a fixed status: the real one reads a live hand-over. Status texts from Handover.toWiFi.
 private struct ProgressBody: View {
     let status: String
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 ProgressView().controlSize(.small)
-                Text("Switching to Wi-Fi").font(.headline)
+                Text("Switching to Wi-Fi").font(PDType.title)
             }
-            Text(status).font(.callout)
+            Text(status).font(PDType.rowTitle)
             Text("Keep the LAN cable plugged in. This window closes itself when it's safe to unplug.")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(PDType.meta).foregroundStyle(Theme.look.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .foregroundStyle(Theme.look.ink)
         .padding(16)
         .frame(width: 320, alignment: .leading)
+        .windowLook()
     }
 }
 
-@MainActor private func progressWindow(_ status: String) -> CGImage {
-    let host = NSHostingController(rootView: ProgressBody(status: status).environment(\.colorScheme, .dark))
+@MainActor private func window(_ view: some View, title: String, styleMask: NSWindow.StyleMask) -> CGImage {
+    let host = NSHostingController(rootView: view.environment(\.colorScheme, .dark))
     host.sizingOptions = .preferredContentSize
     host.view.setFrameSize(host.view.fittingSize)  // offscreen the window never resizes itself to the controller: size the view first
-    return captureWindow(controller: host, title: "Switch to Wi-Fi", styleMask: [.titled, .closable])!  // ProgressPanel.show
+    return captureWindow(controller: host, title: title, styleMask: styleMask)!
 }
 
-/// Handover.popup (Handover.swift:160-170): NSAlert with the title + text of a finished, protected switch (:118-121).
-@MainActor private func safeAlert() -> CGImage {
-    let alert = NSAlert()
-    alert.messageText = "Safe to unplug LAN"
-    alert.informativeText = "Traffic now goes over Wi-Fi. Unplugging the LAN won't drop any connection."
-    alert.icon = appIcon
-    alert.window.appearance = NSAppearance(named: .darkAqua)
-    alert.layout()
-    let v = alert.window.contentView!.superview!
-    v.layoutSubtreeIfNeeded()
-    let b = v.bounds
-    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int((b.width * Demo.scale).rounded(.up)), pixelsHigh: Int((b.height * Demo.scale).rounded(.up)),
+/// Draws switches in their colours, as the panel's own window does.
+private final class ActiveWindow: NSWindow {
+    override var isKeyWindow: Bool { true }
+    @objc(_hasActiveAppearance) var active: Bool { true }
+    @objc(hasKeyAppearance) var keyAppearance: Bool { true }
+}
+
+private let panelScale: CGFloat = 0.8
+
+/// What a click on the icon opens: docked, protected, Wi-Fi off. A little smaller than life, to stay clear of the caption.
+@MainActor private func panelImage() -> CGImage {
+    let state = PanelState(adapters: [.init(iface: NetInterface(bsdName: "en7", displayName: "USB 10/100/1000 LAN", isWiFi: false), active: true, used: true),
+                                      .init(iface: NetInterface(bsdName: "en0", displayName: "Wi-Fi", isWiFi: true), active: false, used: true)],
+                           wiredUp: true, auto: true, switchedToWiFi: false, handover: nil, protection: "On · 192.168.1.240 on en7",
+                           canPanic: true, panicked: false, hotKey: HotKeyCombo.default.label)
+    let view = NSHostingView(rootView: LanPanelView(state: state, actions: PanelActions())
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous)).environment(\.controlActiveState, .key))
+    view.frame.size = view.fittingSize
+    let window = ActiveWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.appearance = NSAppearance(named: .darkAqua)
+    (window.isOpaque, window.backgroundColor) = (false, .clear)
+    window.contentView = view
+    view.layoutSubtreeIfNeeded()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+    let size = view.bounds.size
+    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * Demo.scale * panelScale), pixelsHigh: Int(size.height * Demo.scale * panelScale),
                                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-    rep.size = b.size
-    v.cacheDisplay(in: b, to: rep)
+    rep.size = size
+    view.cacheDisplay(in: view.bounds, to: rep)
     return rep.cgImage!
 }
 
@@ -127,17 +121,20 @@ private let W = Demo.size.width, H = Demo.size.height
 
 @MainActor func lanGuardScenes() -> [Scene] {
     let banner = renderView(BannerView())!
-    let progress = ["Turning Wi-Fi on…", "Waiting for Wi-Fi to reach the internet…", "Moving traffic to Wi-Fi…"].map(progressWindow)  // Handover.swift:75,78,91
-    let alert = safeAlert()
+    let progress = ["Turning Wi-Fi on…", "Waiting for Wi-Fi to reach the internet…", "Moving traffic to Wi-Fi…"]
+        .map { window(ProgressBody(status: $0), title: "Switch to Wi-Fi", styleMask: [.titled, .closable]) }
+    let alert = window(SwitchAlertView(title: "Safe to unplug LAN", text: "Traffic now goes over Wi-Fi. Unplugging the LAN won't drop any connection.", done: {}),
+                       title: "LanGuard", styleMask: [.titled])
+    let panel = panelImage()
     func size(_ i: CGImage) -> CGSize { CGSize(width: CGFloat(i.width) / Demo.scale, height: CGFloat(i.height) / Demo.scale) }
     let progressOrigin = CGPoint(x: (W - size(progress[0]).width) / 2, y: H * 0.30)  // panel.center()
     let alertOrigin = CGPoint(x: (W - size(alert).width) / 2, y: H * 0.18)
-    let alertOK = CGPoint(x: alertOrigin.x + size(alert).width / 2 + 14, y: alertOrigin.y + size(alert).height - 30)  // full-width OK button at the bottom
+    let alertOK = CGPoint(x: alertOrigin.x + size(alert).width - 40, y: alertOrigin.y + size(alert).height - 33)  // OK, bottom right
     let bannerOrigin = CGPoint(x: W - size(banner).width - 10, y: Demo.barHeight + 8)
 
     let item = Canvas(background: nil).menuBar(app: StatusItem(symbol: MenuState.lan.symbol, text: MenuState.lan.label))
-    let menu = Canvas.menuFrame(menuRows, under: item)
-    let switchRow = MenuMock.frames(menuRows)[switchIndex].offsetBy(dx: menu.minX, dy: menu.minY)
+    let panelOrigin = CGPoint(x: min(item.midX - size(panel).width / 2, W - size(panel).width - 10).rounded(), y: Demo.barHeight + 8)
+    let switchButton = CGPoint(x: panelOrigin.x + 96, y: panelOrigin.y + size(panel).height - 18)  // the footer's filled button
 
     // 1. LAN plugged in: link up -> item reads LAN at once; Wi-Fi goes off once the LAN reaches the internet (Handover.toLAN), banner
     let s1 = Scene(name: "plug in", duration: 2.6, caption: "Plug in the LAN: Wi-Fi turns itself off") { t in
@@ -148,17 +145,17 @@ private let W = Demo.size.width, H = Demo.size.height
         return c.image
     }
 
-    // 2. the menu: click the item, glide to Switch to Wi-Fi (Safe Unplug), click: the menu closes, the progress window opens
+    // 2. the panel: click the item, glide to Switch to Wi-Fi (Safe Unplug), click: the panel closes, the progress window opens
     let path2 = CursorPath(start: CGPoint(x: W * 0.55, y: H * 0.45),
                            moves: [.init(t0: 0.10, t1: 0.70, to: CGPoint(x: item.midX, y: Demo.barHeight / 2)),
-                                   .init(t0: 1.10, t1: 1.80, to: CGPoint(x: switchRow.minX + 16, y: switchRow.midY))],
+                                   .init(t0: 1.10, t1: 1.80, to: switchButton)],
                            clicks: [0.80, 2.30])
-    let s2 = Scene(name: "menu", duration: 3.0, caption: "Leaving? Choose Switch to Wi-Fi (Safe Unplug)") { t in
+    let s2 = Scene(name: "panel", duration: 3.0, caption: "Leaving? Click Switch to Wi-Fi (Safe Unplug)") { t in
         let c = Canvas()
         let open = t >= 0.80 && t < 2.42
         _ = drawBar(c, .lan, wifiOn: false, active: open)
         if t >= 2.30 { c.window(progress[0], at: progressOrigin) }
-        if open { c.menu(menuRows, under: item, hover: path2.position(t), alpha: CGFloat(min(ramp(t, 0.80, 0.90), 1 - ramp(t, 2.30, 2.42)))) }
+        if open { c.panel(panel, at: panelOrigin, radius: 14, alpha: CGFloat(min(ramp(t, 0.80, 0.90), 1 - ramp(t, 2.30, 2.42)))) }
         let click = path2.click(t)
         c.cursor(at: path2.position(t), alpha: CGFloat(ramp(t, 0, 0.25) * (1 - ramp(t, 2.55, 2.85))), press: click.press, pulse: click.pulse)
         return c.image
@@ -172,13 +169,13 @@ private let W = Demo.size.width, H = Demo.size.height
         return c.image
     }
 
-    // 4. done: the progress window closes and the real alert shows; OK closes it
+    // 4. done: the progress window closes and the alert shows; OK closes it
     let path4 = CursorPath(start: CGPoint(x: W * 0.70, y: H * 0.70), moves: [.init(t0: 0.60, t1: 1.25, to: alertOK)], clicks: [1.55])
     let s4 = Scene(name: "safe", duration: 2.6, caption: "Then it's safe to unplug. Nothing drops.") { t in
         let c = Canvas()
         _ = drawBar(c, .lan, wifiOn: true)
         let gone = ramp(t, 1.55, 1.67)
-        if gone < 1 { c.window(alert, at: alertOrigin, radius: 22, alpha: CGFloat(1 - gone)) }
+        if gone < 1 { c.window(alert, at: alertOrigin, alpha: CGFloat(1 - gone)) }
         let click = path4.click(t)
         c.cursor(at: path4.position(t), alpha: CGFloat(ramp(t, 0.45, 0.7) * (1 - ramp(t, 1.9, 2.2))), press: click.press, pulse: click.pulse)
         return c.image
@@ -194,5 +191,9 @@ private let W = Demo.size.width, H = Demo.size.height
 }
 
 @main struct LanGuardDemo {
-    @MainActor static func main() { Demo.run(scenes: lanGuardScenes()) }
+    @MainActor static func main() {
+        PDApp.icon = appIcon
+        _ = NSApplication.shared
+        Demo.run(scenes: lanGuardScenes())
+    }
 }

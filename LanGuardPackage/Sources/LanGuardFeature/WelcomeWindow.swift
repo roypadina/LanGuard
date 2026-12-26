@@ -1,3 +1,4 @@
+import PadinaDesignSystem
 import ServiceManagement
 import SwiftUI
 
@@ -38,59 +39,60 @@ struct WelcomeView: View {
                     .frame(width: 56, height: 56)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Welcome to LanGuard").font(.title2.bold())
+                    Text("Welcome to LanGuard").font(PDType.sentence)
                     Text("macOS keeps Wi-Fi on while you are docked on Ethernet, so traffic can leave by the wrong network. LanGuard turns Wi-Fi off when the cable is in and back on when you unplug.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.look.secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             row("cable.connector", "LanGuard lives in the menu bar.",
-                "Its icon shows LAN or Wi-Fi, whichever you are on. Click it to switch, pause auto-toggle or open Settings.")
+                "Its icon shows LAN or Wi-Fi, whichever you are on. Click it to see your adapters, switch or pause auto-toggle; right-click or Control-click for the menu.")
             row("wifi", "Wi-Fi follows your cable.",
                 "Wi-Fi turns off once the wired link reaches the internet and comes back on when you unplug. Turn Wi-Fi on by hand and it stays on until the next unplug.")
             row("lock.shield", "Switch to Wi-Fi before you unplug.",
-                "Press \(model.settings.hotKey.label) or choose Switch to Wi-Fi in the menu, so Wi-Fi is up before the cable goes. With connection protection on (Settings > Protection, admin password once), open connections survive too.")
+                "Press \(model.settings.hotKey.label) or click Switch to Wi-Fi under the icon, so Wi-Fi is up before the cable goes. With connection protection on (Settings > Protection, admin password once), open connections survive too.")
             row("questionmark.circle", "Icon missing?",
                 "Open LanGuard again from Applications to get Settings, or check System Settings > Menu Bar.")
             LaunchAtLoginToggle()
             SupportBox()
             HStack {
-                Button("Open Settings", action: onOpenSettings)
+                Button("Open Settings", action: onOpenSettings).pdButton(tip: "Choose adapters, the shortcut and protection")
                 Spacer()
-                Button("Done", action: onDone).keyboardShortcut(.defaultAction)
+                Button("Done", action: onDone).keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Close this window (↩)")
             }
         }
+        .foregroundStyle(Theme.look.ink)
         .padding(24)
         .frame(width: 440)
+        .windowLook()
     }
 
     private func row(_ symbol: String, _ title: String, _ detail: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol).font(.title2).foregroundStyle(.tint).frame(width: 28).accessibilityHidden(true)
+            PDCircle(.news, icon: PDIcon(symbol), size: 32)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(PDType.title)
+                Text(detail).foregroundStyle(Theme.look.secondaryInk).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 }
 
-/// Quiet Ko-fi support box shared by every Padina app's welcome window. Never `.borderedProminent`:
+/// Quiet Ko-fi support box shared by every Padina app's welcome window. Never the filled button:
 /// the app's own next step stays the primary action.
 struct SupportBox: View {
     var body: some View {
-        GroupBox {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Free and open source").font(.headline)
-                    Text("If LanGuard saves you time, a coffee on Ko-fi keeps the next one coming.")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                Link("Support on Ko-fi ☕", destination: AboutInfo.koFi).buttonStyle(.bordered)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Free and open source").font(PDType.title)
+                Text("If LanGuard saves you time, a coffee on Ko-fi keeps the next one coming.")
+                    .font(PDType.meta).foregroundStyle(Theme.look.secondaryInk).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(4)
+            Spacer()
+            Link("Support on Ko-fi ☕", destination: AboutInfo.koFi).pdButton(tip: "Open Ko-fi in the browser").fixedSize()
         }
+        .padding(12)
+        .pdCard()
     }
 }
 

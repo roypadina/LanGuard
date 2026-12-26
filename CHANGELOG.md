@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Clicking the menu bar icon opens a panel: how your Mac is connected, a card for each wired and Wi-Fi adapter with its state and the switch from Settings > Interfaces, Auto-Toggle Wi-Fi, connection protection with Restore Normal Networking (Panic), Switch to Wi-Fi (Safe Unplug) and Settings. Return presses Switch to Wi-Fi or Back to LAN. Ports with nothing in them fold into one line.
+
+### Changed
+- The menu opens with a right-click or Control-click on the icon, or from the panel's ⋯, with every command as before.
+- A new look, shared with the author's other menu-bar apps: soft colours in light and dark, rounded type, clear buttons. The switch progress window, the "Safe to unplug" alert, Rename Adapter, Welcome and About match. How LanGuard switches and protects your network did not change.
+
 ## [1.7.1] - 2026-12-25
 
 ### Fixed

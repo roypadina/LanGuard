@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Read before start() writes them.
         let existingInstall = UserDefaults.standard.object(forKey: "lastWired") != nil
             || UserDefaults.standard.bool(forKey: "didShowWelcome")
+        StatusItemController.shared.start()
         AppModel.shared.start()
         AboutInfo.updateMenuTitle = { Updates.menuTitle }
         AboutInfo.checkForUpdates = Updates.check  // Sparkle lives in the app target, the About views in the package
@@ -35,15 +36,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main
 struct LanGuardApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @ObservedObject private var model = AppModel.shared
 
     var body: some Scene {
-        MenuBarExtra {
-            MenuContent(model: model)
-        } label: {
-            MenuBarLabel(model: model)
-        }
-        .menuBarExtraStyle(.menu)
+        // SwiftUI needs a scene; the app's windows are its own (SettingsWindow), the icon is StatusItemController's.
+        Settings { EmptyView() }
         .commands {  // App menu while a window is open (policy .regular)
             CommandGroup(after: .appInfo) {
                 Button("Check for Updates…") { Updates.check() }

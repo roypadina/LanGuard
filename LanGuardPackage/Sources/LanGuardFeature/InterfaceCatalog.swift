@@ -33,11 +33,13 @@ public struct NetInterface: Identifiable, Hashable, Sendable {
     public var name: String { customName ?? macOSName }
     /// Settings row text, e.g. "Anker Adapter  (USB 10/100/1000 LAN, en8)"; with a LanGuard name
     /// the macOS name moves into the brackets: "Desk dock  (Anker Adapter, USB 10/100/1000 LAN, en8)".
-    public var label: String {
+    public var label: String { "\(name)  (\(details))" }
+    /// What stands in the brackets: "USB 10/100/1000 LAN, en8".
+    var details: String {
         let n = InterfaceCatalog.names(self)
         var details = [n.hardware, bsdName].compactMap { $0 }
         if name != n.primary { details.insert(n.primary, at: 0) }
-        return "\(name)  (\(details.joined(separator: ", ")))"
+        return details.joined(separator: ", ")
     }
 }
 

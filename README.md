@@ -27,9 +27,13 @@ brew install --cask roypadina/tap/languard
 
 <br>
 
-<img src="docs/demo.gif" alt="LanGuard in action: plugging in the LAN flips the menu-bar item to LAN and turns Wi-Fi off; Switch to Wi-Fi (Safe Unplug) in the menu turns Wi-Fi on, moves traffic over and shows Safe to unplug LAN; unplugging flips the item back to Wi-Fi." width="720">
+<img src="docs/demo.gif" alt="LanGuard in action: plugging in the LAN flips the menu-bar item to LAN and turns Wi-Fi off; a click on it opens the panel, where Switch to Wi-Fi (Safe Unplug) turns Wi-Fi on, moves traffic over and shows Safe to unplug LAN; unplugging flips the item back to Wi-Fi." width="720">
 
 <sub><i>Plug in → <b>LAN</b>, Wi-Fi off · <b>Switch to Wi-Fi (Safe Unplug)</b> → safe to unplug, no connection drops · unplug → back to <b>Wi-Fi</b>.</i></sub>
+
+<br>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/panel-dark.png"><img src="docs/screenshots/panel.png" alt="The panel under the menu-bar icon: You're on the LAN, a card for the wired adapter Desk dock with its link up, a card for Wi-Fi, which is off, Auto-Toggle Wi-Fi, Connection Protection with the Panic button, and Switch to Wi-Fi (Safe Unplug)" width="400"></picture>
 
 </div>
 
@@ -66,13 +70,14 @@ manually flip Wi-Fi back on while docked, it stays on until you next unplug.
 |---|---|
 | 🔌 **Edge-based** | Acts only on wired plug/unplug transitions — your manual Wi-Fi changes are respected. |
 | 😴 **Wake-aware** | A transition that happened while asleep is detected and corrected on wake. |
+| 🪟 **One panel** | Click the icon: a card per adapter with its state, Auto-Toggle, protection and Switch to Wi-Fi. Right-click or Control-click for the menu with every command. |
 | 🎛️ **Per-interface** | Pick which wired adapters trigger and which Wi-Fi adapters are controlled. |
 | 🧪 **Ignores virtual NICs** | Bridge / VPN / VM adapters (e.g. VMware `vmnet`) are off by default so they can't pin Wi-Fi off. |
 | 🤝 **No-drop hand-over** | Plug in LAN: Wi-Fi stays on until the LAN reaches the internet and traffic has moved to it, then turns off. |
-| ⌨️ **Switch to Wi-Fi** | Menu or a global shortcut (default `⌃⌥⇧⌘L`, record your own in Settings) before unplugging: Wi-Fi on, traffic moved to it with a live progress window, then — once the internet answers through it — a "safe to unplug LAN" popup (otherwise traffic stays on the LAN). Press it again while still plugged in to go back to LAN. |
+| ⌨️ **Switch to Wi-Fi** | The panel, the menu or a global shortcut (default `⌃⌥⇧⌘L`, record your own in Settings) before unplugging: Wi-Fi on, traffic moved to it with a live progress window, then — once the internet answers through it — a "safe to unplug LAN" popup (otherwise traffic stays on the LAN). Press it again while still plugged in to go back to LAN. |
 | 🔔 **Notifications** | Each banner / popup can be switched on or off in Settings. |
 | 🧭 **Configurable indicator** | Menu-bar shows `LAN` / `Wi-Fi` / `Off` — icon only, icon + label, or label only. |
-| ⏸️ **Master switch** | Pause all automatic toggling from the menu. |
+| ⏸️ **Master switch** | Pause all automatic toggling from the panel or the menu. |
 | 🚀 **Open at Login** | Off until you turn it on (Welcome or Settings). Self-healing login item — re-registers if the app moves; Settings offers a button to Login Items if macOS needs approval. |
 | 🔐 **No admin by default** | Wi-Fi power via CoreWLAN, link state via SystemConfiguration, network calls only for the daily update check, one anonymous usage report a day (you can turn it off; see [Privacy](#privacy)) and a bug report or feature request when you send one. Only the optional Connection Protection installs a root helper (one admin prompt). |
 
@@ -138,8 +143,9 @@ notification prompt if you want toggle banners.
 
 ## Usage
 
-Click the menu-bar icon for status, the **Auto-Toggle Wi-Fi** master switch, and **Settings…**.
-New to LanGuard? **LanGuard Guide** in the same menu (or in About and Settings → General) opens a short tour. After an update with new features, a short What's New window shows them once.
+Click the menu-bar icon for the panel: a card per adapter with its state, the **Auto-Toggle Wi-Fi** master switch, connection protection, **Switch to Wi-Fi (Safe Unplug)** (Return) and **Settings**. The switch on a card says whether LanGuard uses that adapter, as in Settings → Interfaces; it does not turn the adapter itself on or off. Ports with nothing in them fold into one line.
+Right-click or Control-click the icon, or press **⋯** in the panel, for the menu with every command.
+New to LanGuard? **LanGuard Guide** in the menu (or in About and Settings → General) opens a short tour. After an update with new features, a short What's New window shows them once.
 
 In **Settings** you can:
 - choose which **wired adapters** count as triggers (real adapters on by default, virtual off),
@@ -197,7 +203,7 @@ The first unplug on a new network is not protected yet: a network is learned onc
 on the same router (or tick "Protect this network").
 
 **Panic — restore normal networking**, from easiest:
-1. Menu bar → **Restore Normal Networking (Panic)**.
+1. Click the menu-bar icon (or right-click it for the menu) → **Restore Normal Networking (Panic)**.
 2. Terminal, works even if LanGuard is hung (asks for your password): `sudo /Library/PrivilegedHelperTools/languard-net panic`, or run [`Scripts/languard-panic.sh`](Scripts/languard-panic.sh) from a clone of this repo (it falls back to the one-liner below if the helper is missing). You can bind that script in Raycast as a Script Command; its header is ready.
 3. Without LanGuard or its helper: run `sudo -s`, then paste:
    ```sh
@@ -205,7 +211,7 @@ on the same router (or tick "Protect this network").
    ```
 4. Reboot.
 
-Re-enable afterwards from the menu (**Re-Enable Connection Protection**).
+Re-enable afterwards from the panel or the menu (**Re-Enable Connection Protection**).
 
 Quitting LanGuard does **not** turn protection off (so a quit, update or relaunch doesn't cut your
 connections): the guardian keeps watching and the next launch takes over. While LanGuard is quit, an

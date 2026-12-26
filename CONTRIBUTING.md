@@ -26,7 +26,7 @@ Requirements: macOS 14+, Xcode 15+ (Swift 5 language mode).
 ## Architecture
 
 All logic lives in the `LanGuardFeature` Swift package (modular, unit-tested). The app
-target (`LanGuard/`) is a thin SwiftUI `MenuBarExtra` shell. See [`CLAUDE.md`](CLAUDE.md)
+target (`LanGuard/`) is a thin SwiftUI shell. See [`CLAUDE.md`](CLAUDE.md)
 for a component map.
 
 The core decision logic (`ToggleEngine`, `LoginItem`, `InterfaceCatalog`, `MenuState`) is

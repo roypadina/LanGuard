@@ -1,3 +1,4 @@
+import PadinaDesignSystem
 import SwiftUI
 
 /// The app's side of the guide kit (GuideState.swift + GuideWindow.swift are vendored and identical everywhere): the
@@ -11,10 +12,10 @@ enum GuideApp {
     static let releaseNotes = URL(string: "https://apps.roypadina.synology.me/apps/languard/")!
     /// Marketing version (CFBundleShortVersionString).
     static var version: String { SupportPrompt.appVersion }
-    /// Other windows the guide waits for: Welcome, the Ko-fi card, a shortcut being recorded, an alert (Switch to
+    /// Other windows the guide waits for: Welcome, the Ko-fi card, the panel, a shortcut being recorded, an alert (Switch to
     /// Wi-Fi's) or a sheet. Not `handover.status`: it stays set after a finished switch.
     static var isBusy: Bool {
-        WelcomeWindow.isShowing || SupportPrompt.showing || FeedbackPrompt.showing || ShortcutRecorder.shared.recording
+        WelcomeWindow.isShowing || SupportPrompt.showing || FeedbackPrompt.showing || StatusItemController.shared.isPanelOpen || ShortcutRecorder.shared.recording
             || NSApp.modalWindow != nil
             || NSApp.windows.contains { $0.attachedSheet != nil }
     }
@@ -27,10 +28,10 @@ enum GuideApp {
     static let reviewedFor = "1.6.0"
 
     static let tour: [GuidePage] = [
-        GuidePage(tour: "menu-bar", introduced: "1.5.0",
+        GuidePage(tour: "menu-bar", introduced: "1.5.0", updated: "NEXT", changed: "A click opens a panel with your adapters; right-click for the menu",
                   title: "LanGuard lives in the menu bar",
-                  text: "Its icon shows LAN, Wi-Fi or paused. Click it for Settings…, Switch to Wi-Fi (Safe Unplug) and Auto-Toggle Wi-Fi. LanGuard Guide in the same menu opens this guide again.",
-                  picture: "The LanGuard menu open under its icon, with LanGuard Guide highlighted.", art: .menuBar),
+                  text: "Its icon shows LAN, Wi-Fi or paused. Click it for a card per adapter, Auto-Toggle Wi-Fi and Switch to Wi-Fi (Safe Unplug). Right-click or Control-click it for the menu, where LanGuard Guide opens this guide again.",
+                  picture: "The LanGuard panel open under its icon: you're on the LAN, and a card for the adapter Desk dock with its link up.", art: .menuBar),
         GuidePage(tour: "follow-cable", introduced: "1.5.0",
                   title: "Wi-Fi follows your cable",
                   text: "Plug in the LAN and Wi-Fi turns off once the LAN reaches the internet. Unplug it and Wi-Fi comes back on. Turn Wi-Fi on by hand and it stays on until the next unplug.",
@@ -41,16 +42,16 @@ enum GuideApp {
                   picture: "Settings, Interfaces: a renamed USB LAN adapter with its link up, an unchecked virtual adapter and the Wi-Fi, each with a pencil.", art: .interfaces),
         GuidePage(tour: "switch-to-wifi", introduced: "1.5.0",
                   title: "Switch to Wi-Fi before you unplug",
-                  text: "Choose Switch to Wi-Fi (Safe Unplug) in the menu or press its shortcut, ⌃⌥⇧⌘L by default. Wi-Fi turns on and, with protection on, traffic moves to it before Safe to unplug LAN shows. Press it again while plugged in to go back to LAN.",
+                  text: "Click the icon, then Switch to Wi-Fi (Safe Unplug), or press its shortcut, ⌃⌥⇧⌘L by default. Wi-Fi turns on and, with protection on, traffic moves to it before Safe to unplug LAN shows. Press it again while plugged in to go back to LAN.",
                   picture: "The Safe to unplug LAN alert after a switch to Wi-Fi.", art: .switchToWiFi),
         GuidePage(tour: "protection", introduced: "1.5.0",
                   title: "Keep connections alive",
                   text: "Optional: in Settings › Protection, click Install helper… (admin password once). With Protect connections on, open connections survive plugging and unplugging on networks where LAN and Wi-Fi share a router.",
                   picture: "Settings, Protection: Protect connections and Protect this network on, status On.", art: .protection),
-        GuidePage(tour: "panic", introduced: "1.5.0",
+        GuidePage(tour: "panic", introduced: "1.5.0", updated: "NEXT", changed: "Panic is in the panel, and still first in the menu",
                   title: "One click back to normal networking",
-                  text: "With the helper installed, Restore Normal Networking (Panic) sits at the top of the menu. It removes everything protection added. Re-Enable Connection Protection in the same menu turns it back on.",
-                  picture: "The menu with Restore Normal Networking (Panic) at the top.", art: .panic),
+                  text: "With the helper installed, Restore Normal Networking (Panic) is on the panel's protection card and first in the right-click menu. It removes everything protection added. Re-Enable Connection Protection turns it back on.",
+                  picture: "The panel's Connection Protection card with the Restore Normal Networking (Panic) button.", art: .panic),
         GuidePage(tour: "settings", introduced: "1.5.0",
                   title: "Make it yours in Settings",
                   text: "In Settings › Switching, click the shortcut to record your own, and turn banners, the progress window and the “Safe to unplug” alert on or off. Settings › General has Open at Login and the menu bar icon style.",
@@ -64,6 +65,10 @@ enum GuideApp {
                   title: "New: the LanGuard Guide",
                   text: "A short guide walks through the menu, Switch to Wi-Fi, connection protection and Panic. Open it any time from LanGuard Guide in the menu, in About or in Settings › General.",
                   picture: "The first page of the LanGuard Guide.", art: .menuBar, guide: "menu-bar"),
+        GuidePage(news: "panel", introduced: "NEXT",
+                  title: "A click now opens a panel",
+                  text: "The menu bar icon opens a card per adapter with its state, Auto-Toggle Wi-Fi, connection protection and Switch to Wi-Fi (Safe Unplug). The menu with every command is a right-click away, or behind the panel's ⋯.",
+                  picture: "The LanGuard panel open under its icon: you're on the LAN, and a card for the adapter Desk dock with its link up.", art: .menuBar, guide: "menu-bar"),
         GuidePage(news: "rename-adapters", introduced: "1.7.0",
                   title: "Give your adapters your own names",
                   text: "In Settings › Interfaces, click the pencil next to an adapter and type a name. LanGuard uses it in Settings and the Wi-Fi off banner; the name in System Settings › Network stays as it is. Reset to macOS Name undoes it.",
@@ -89,13 +94,15 @@ public enum Guide {
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
 enum GuideArt: CaseIterable { case menuBar, followCable, interfaces, switchToWiFi, protection, panic, settings }
 
-/// One page's picture: drawn copies of LanGuard's menu, Settings panes and alert with the app's real labels and
+/// One page's picture: LanGuard's panel parts and drawn copies of its Settings panes and alert with the app's real labels and
 /// made-up adapters and addresses. Never the user's network, inert, fits 512 × 250. (The real views read live
 /// interfaces and the helper, so they are not used here.)
 struct GuidePicture: View {
     let art: GuideArt
 
-    var body: some View {
+    var body: some View { picture.tint(Theme.controls) }
+
+    @ViewBuilder private var picture: some View {
         switch art {
         case .menuBar: menuBar
         case .followCable: followCable
@@ -107,39 +114,31 @@ struct GuidePicture: View {
         }
     }
 
-    // MARK: menu
+    // MARK: panel
+
+    /// The panel's own parts, not `LanPanelView`: that one takes Return.
+    private static let docked = PanelState(
+        adapters: [.init(iface: NetInterface(bsdName: "en7", displayName: "USB 10/100/1000 LAN", isWiFi: false, customName: "Desk dock"), active: true, used: true),
+                   .init(iface: NetInterface(bsdName: "en0", displayName: "Wi-Fi", isWiFi: true), active: false, used: true)],
+        wiredUp: true, auto: true, switchedToWiFi: false, handover: nil, protection: "On · 192.168.1.240 on en7", canPanic: true, panicked: false,
+        hotKey: HotKeyCombo.default.label)
 
     private var menuBar: some View {
-        menu(state: .lan) {
-            menuRow("Wired: en7  ·  Wi-Fi: off", dim: true)
-            menuRow("Protection: Off — helper not installed", dim: true)
-            menuDivider
-            menuRow("Switch to Wi-Fi (Safe Unplug)   \(HotKeyCombo.default.label)")
-            menuRow("Auto-Toggle Wi-Fi", checked: true)
-            menuDivider
-            menuRow("Settings…", key: "⌘,")
-            menuRow("About LanGuard")
-            menuRow("LanGuard Guide", highlighted: true)
+        underIcon {
+            PanelHeader(state: Self.docked)
+            AdapterCard(adapter: Self.docked.adapters[0]) { _, _ in }.padding(10)
         }
     }
 
     private var panic: some View {
-        menu(state: .lan) {
-            menuRow("Restore Normal Networking (Panic)", symbol: "exclamationmark.triangle", highlighted: true)
-            menuDivider
-            menuRow("Wired: en7  ·  Wi-Fi: off", dim: true)
-            menuRow("Protection: On · 192.168.1.240 on en7", dim: true)
-            menuDivider
-            menuRow("Switch to Wi-Fi (Safe Unplug)   \(HotKeyCombo.default.label)")
-            menuRow("Auto-Toggle Wi-Fi", checked: true)
-        }
+        underIcon { ProtectionCard(state: Self.docked, panic: {}, rearm: {}).padding(12) }
     }
 
-    /// The menu bar with LanGuard's icon (Icon + label style) and its menu open below it.
-    private func menu<Rows: View>(state: MenuState, @ViewBuilder rows: () -> Rows) -> some View {
-        VStack(alignment: .trailing, spacing: 4) {
+    /// The menu bar with LanGuard's icon (Icon + label style) and its panel open below it.
+    private func underIcon<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .trailing, spacing: 6) {
             HStack(spacing: 14) {
-                HStack(spacing: 3) { Image(systemName: state.symbol); Text(state.label) }
+                HStack(spacing: 3) { Image(systemName: MenuState.lan.symbol); Text(MenuState.lan.label) }
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
                 Image(systemName: "wifi.slash")
@@ -149,31 +148,16 @@ struct GuidePicture: View {
             .padding(.horizontal, 12).frame(height: 24)
             .frame(maxWidth: .infinity, alignment: .trailing)
             .background(.bar)
-            VStack(alignment: .leading, spacing: 0) { rows() }
-                .padding(5)
-                .frame(width: 330)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
-                .padding(.trailing, 60)
+            VStack(spacing: 0) { content() }
+                .frame(width: LanPanelView.width)
+                .panelLook()
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.look.stroke))
+                .padding(.trailing, 20)
+                .allowsHitTesting(false)
         }
-        .padding(.top, 8)
+        .padding(.top, 4)
         .frame(maxHeight: .infinity, alignment: .top)
-    }
-
-    private var menuDivider: some View { Divider().padding(.vertical, 3) }
-
-    private func menuRow(_ title: String, key: String? = nil, symbol: String? = nil, checked: Bool = false, dim: Bool = false,
-                         highlighted: Bool = false) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: "checkmark").font(.caption.weight(.semibold)).opacity(checked ? 1 : 0).frame(width: 12)
-            if let symbol { Image(systemName: symbol) }
-            Text(title).foregroundStyle(highlighted ? AnyShapeStyle(.white) : dim ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
-            Spacer()
-            if let key { Text(key).foregroundStyle(highlighted ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary)) }
-        }
-        .font(.system(size: 13))
-        .padding(.horizontal, 6).frame(height: 20)
-        .background(highlighted ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 4))
     }
 
     // MARK: Wi-Fi follows the cable
@@ -311,27 +295,23 @@ struct GuidePicture: View {
             .overlay(Circle().fill(.white).padding(1.5).shadow(radius: 0.5), alignment: on ? .trailing : .leading)
     }
 
-    private func button(_ title: String, prominent: Bool = false) -> some View {
+    private func button(_ title: String) -> some View {
         Text(title).font(.system(size: 13))
-            .foregroundStyle(prominent ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
             .padding(.horizontal, 10).padding(.vertical, 3)
-            .background(prominent ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary), in: RoundedRectangle(cornerRadius: 5))
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 5))
     }
 
     // MARK: Switch to Wi-Fi
 
-    /// The alert at the end of Switch to Wi-Fi (Handover.toWiFi), with its real title and text.
+    /// The alert at the end of Switch to Wi-Fi (Handover.toWiFi), with its real title and text; drawn, as the real one takes Return.
     private var switchToWiFi: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "cable.connector").font(.system(size: 34)).foregroundStyle(.tint)
-            Text("Safe to unplug LAN").font(.headline)
-            Text("Traffic now goes over Wi-Fi. Unplugging the LAN won't drop any connection.")
-                .font(.system(size: 12)).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            button("OK", prominent: true).frame(maxWidth: .infinity)
+        PDSheet("Safe to unplug LAN", text: "Traffic now goes over Wi-Fi. Unplugging the LAN won't drop any connection.", icon: "checkmark", role: .ready) {} buttons: {
+            Button("OK") {}.pdButton(.filled, tip: "")
         }
-        .padding(18)
-        .frame(width: 260)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.separator))
+        .frame(width: 360)
+        .panelLook()
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.look.stroke))
+        .allowsHitTesting(false)
     }
 }

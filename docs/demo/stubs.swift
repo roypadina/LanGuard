@@ -1,9 +1,4 @@
-// Stand-ins for the app types MenuIcon.swift references. The demo compiles the real MenuState / MenuIconStyle / MenuBarLabel;
-// only the model behind the label is faked (no network code is compiled or run).
-import SwiftUI
+// What SwiftPM adds to the module, for a plain swiftc build. No network code runs: AppModel is never started.
+import Foundation
 
-public final class AppModel: ObservableObject {
-    struct Settings { var menuIconStyle: MenuIconStyle = .symbolWithLabel }
-    var menuState: MenuState = .lan
-    var settings = Settings()
-}
+extension Bundle { static let module = Bundle.main }

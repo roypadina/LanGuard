@@ -1,119 +1,6 @@
-import SwiftUI
 import AppKit
-
-// MARK: - Menu bar dropdown
-
-public struct MenuContent: View {
-    @ObservedObject var model: AppModel
-    @AppStorage("guide.newsSeenVersion") private var guideNewsSeen: String?
-
-    public init(model: AppModel) { self.model = model }
-
-    public var body: some View {
-        // Always first and always enabled while the helper exists: one click back to normal networking.
-        if NetHelper.installed || NetHelper.state() != nil {
-            Button {
-                SupportPrompt.switchStarted()
-                model.protection.panic()
-            } label: {
-                Label("Restore Normal Networking (Panic)", systemImage: "exclamationmark.triangle")
-                    .labelStyle(.titleAndIcon)
-            }
-            if NetHelper.panicked {
-                Button("Re-Enable Connection Protection") { model.protection.rearm() }
-            }
-            Divider()
-        }
-
-        if SupportPrompt.showing {  // the receipt card is mouse-only; same three answers here
-            Section("Support LanGuard") {
-                Button("Tip a Coffee on Ko-fi ☕") { SupportPanel.respond(.support); SupportPanel.close() }
-                Button("Ask Me in 2 Weeks") { SupportPanel.respond(.snooze); SupportPanel.close() }
-                Button("Don't Ask Again") { SupportPanel.respond(.never); SupportPanel.close() }
-            }
-            Divider()
-        }
-
-        if FeedbackPrompt.showing {  // the feedback card is mouse-only too; same four answers here
-            Section("Feedback for LanGuard") {
-                Button("Report a Bug…") { FeedbackCardPanel.answer(.report(.bug)) }
-                Button("Request a Feature…") { FeedbackCardPanel.answer(.report(.feature)) }
-                Button("Not Now") { FeedbackCardPanel.answer(.notNow) }
-                Button("Don't Ask Again") { FeedbackCardPanel.answer(.never) }
-            }
-            Divider()
-        }
-
-        Text(model.statusLine)
-        Text("Protection: \(model.protection.status)")
-        if let status = model.handover.status { Text(status) }
-
-        Divider()
-
-        if model.handover.switchedToWiFi {
-            Button("Back to LAN   \(model.settings.hotKey.label)") { model.backToLAN() }
-        } else {
-            Button("Switch to Wi-Fi (Safe Unplug)   \(model.settings.hotKey.label)") { model.switchToWiFi() }
-                .disabled(!model.engine.wiredUp)
-        }
-
-        Toggle("Auto-Toggle Wi-Fi", isOn: Binding(
-            get: { model.settings.autoEnabled },
-            set: { model.setAuto($0) }
-        ))
-
-        Divider()
-
-        if let check = AboutInfo.checkForUpdates {
-            Button(AboutInfo.updateMenuTitle?() ?? "Check for Updates…") { check() }
-        }
-
-        Button("Settings…") { SettingsWindow.shared.show() }
-            .keyboardShortcut(",", modifiers: .command)
-
-        Button("About LanGuard") {
-            AboutWindow.show()
-        }
-
-        if #available(macOS 15, *) {  // hold ⌥: every What's New page, unreleased ones too, for review
-            Button("LanGuard Guide") { GuideWindow.showTour() }
-                .modifierKeyAlternate(.option) {
-                    Button("Show All What's New Pages") { GuideWindow.showAllNews() }
-                }
-        } else {
-            Button("LanGuard Guide") { GuideWindow.showTour() }
-        }
-        if GuideLauncher.hasNews {
-            let _ = guideNewsSeen  // read here so SwiftUI tracks it
-            // shortcut: "New" in the title, as a SwiftUI menu badge isn't verified to render here; try .badge if it matters.
-            Button(GuideLauncher.hasPendingNews ? "What's New in LanGuard · New" : "What's New in LanGuard") { GuideWindow.showNews() }
-        }
-
-        if #available(macOS 15, *) {  // hold ⌥: preview the feedback card without recording an ask
-            Button(FeedbackKind.bug.menuTitle) { FeedbackWindow.show(.bug) }
-                .modifierKeyAlternate(.option) {
-                    Button("Show Feedback Prompt Now") { FeedbackPrompt.present(record: false) }
-                }
-        } else {
-            Button(FeedbackKind.bug.menuTitle) { FeedbackWindow.show(.bug) }
-        }
-        Button(FeedbackKind.feature.menuTitle) { FeedbackWindow.show(.feature) }
-
-        if #available(macOS 15, *) {  // hold ⌥: preview the support card without recording an ask
-            Button("Support on Ko-fi ☕") { NSWorkspace.shared.open(AboutInfo.koFi) }
-                .modifierKeyAlternate(.option) {
-                    Button("Show Support Prompt Now") { SupportPrompt.present(record: false) }
-                }
-        } else {
-            Button("Support on Ko-fi ☕") { NSWorkspace.shared.open(AboutInfo.koFi) }
-        }
-
-        Divider()
-
-        Button("Quit LanGuard") { NSApp.terminate(nil) }
-            .keyboardShortcut("q", modifiers: .command)
-    }
-}
+import PadinaDesignSystem
+import SwiftUI
 
 // MARK: - About
 
@@ -157,22 +44,22 @@ struct AboutView: View {
                 .accessibilityHidden(true)
 
             VStack(spacing: 2) {
-                Text("LanGuard").font(.title.bold())
+                Text("LanGuard").font(PDType.sentence)
                 Text("Version \(info["CFBundleShortVersionString"] as? String ?? "") (\(info["CFBundleVersion"] as? String ?? ""))")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.look.secondaryInk)
                 HStack {
                     if let check = AboutInfo.checkForUpdates {
-                        Button("Check for Updates…") { check() }
+                        Button("Check for Updates…") { check() }.pdButton(tip: "Look for a newer version")
                     }
                     Button("LanGuard Guide") { GuideWindow.showTour() }
-                        .help("A short tour of what LanGuard does")
+                        .pdButton(tip: "A short tour of what LanGuard does")
                 }
                 .padding(.top, 4)
             }
 
             VStack(spacing: 8) {
-                Text("Made by Roy Padina").font(.headline)
+                Text("Made by Roy Padina").font(PDType.title)
                 Text("I'm a software engineer from Israel who builds small, focused Mac tools to fix the little annoyances in my own day — then shares them free and open source.")
                 Text("If this app saves you time, a coffee on Ko-fi keeps the next one coming. ☕")
             }
@@ -183,26 +70,24 @@ struct AboutView: View {
                 Link(destination: AboutInfo.koFi) {
                     Text("Support on Ko-fi ☕").frame(minWidth: 140)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .pdButton(.filled, tip: "Open Ko-fi in the browser")
 
                 Link(destination: AboutInfo.github) {
                     Text("GitHub").frame(minWidth: 70)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
+                .pdButton(tip: "Open the source code in the browser")
             }
 
             Link("Report an issue", destination: AboutInfo.issues)
-                .font(.callout)
+                .font(.callout).foregroundStyle(Theme.look.accent)
 
             Divider()
 
             VStack(spacing: 8) {
-                Text("Have an idea, or want to help build it?").font(.headline)
+                Text("Have an idea, or want to help build it?").font(PDType.title)
                 Text("Feature requests and pull requests are welcome. Ko-fi supporters go to the front of the queue.")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.look.secondaryInk)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -210,21 +95,23 @@ struct AboutView: View {
                     Link(destination: URL(string: "https://github.com/roypadina/LanGuard/issues/new?template=feature_request.yml")!) {
                         Text("Request a feature").frame(minWidth: 120)
                     }
-                    .buttonStyle(.bordered)
+                    .pdButton(tip: "Open the form on GitHub")
 
                     Link(destination: URL(string: "https://github.com/roypadina/LanGuard/blob/main/CONTRIBUTING.md")!) {
                         Text("Contribute").frame(minWidth: 90)
                     }
-                    .buttonStyle(.bordered)
+                    .pdButton(tip: "How to help, on GitHub")
                 }
             }
 
             Text("© Roy Padina · MIT")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.look.secondaryInk)
         }
+        .foregroundStyle(Theme.look.ink)
         .padding(24)
         .frame(width: 380)
+        .windowLook()
     }
 }
 
@@ -267,6 +154,7 @@ struct ConfigView: View {
             }
         }
         .formStyle(.grouped)
+        .fontDesign(.rounded).tint(Theme.settings)
         // Every 2 s the body re-evaluates (helper/login/hot-key state, status texts, link dots);
         // `let _ = tick` ties it to the timer without giving rows a new identity (keeps focus).
         .onReceive(refresh) { _ in tick &+= 1 }
@@ -347,19 +235,8 @@ struct ConfigView: View {
                 }
             )
         }
-        .alert("Rename Adapter in LanGuard", isPresented: Binding(
-            get: { renaming != nil },
-            set: { if !$0 { renaming = nil } }
-        ), presenting: renaming) { iface in
-            TextField(iface.macOSName, text: $draftName)
-            Button("Rename") { saveName(iface.bsdName, draftName) }
-                .keyboardShortcut(.defaultAction)
-            if iface.customName != nil {
-                Button("Reset to macOS Name") { saveName(iface.bsdName, nil) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { iface in
-            Text("Only LanGuard uses this name. It doesn't change the adapter's name in macOS (System Settings > Network), which stays \"\(iface.macOSName)\".")
+        .sheet(item: $renaming) { iface in
+            RenameSheet(iface: iface, name: $draftName, save: { saveName(iface.bsdName, $0); renaming = nil }, cancel: { renaming = nil })
         }
     }
 
@@ -489,7 +366,7 @@ struct ConfigView: View {
                     Button("Check for Updates…") { check() }
                 }
                 Button("Support on Ko-fi ☕") { NSWorkspace.shared.open(AboutInfo.koFi) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.borderedProminent).tint(Theme.controls)
             }
 
             Section {
@@ -610,6 +487,7 @@ enum ProgressPanel {
     private static var panel: NSPanel?
 
     static func show(_ handover: Handover) {
+        StatusItemController.shared.closePanel()
         if panel == nil {
             let p = NSPanel(contentViewController: NSHostingController(rootView: SwitchProgressView(handover: handover)))
             p.title = "Switch to Wi-Fi"
@@ -631,19 +509,97 @@ struct SwitchProgressView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 ProgressView().controlSize(.small)
-                Text("Switching to Wi-Fi").font(.headline)
+                Text("Switching to Wi-Fi").font(PDType.title)
             }
-            Text(handover.status ?? "Done").font(.callout)
+            Text(handover.status ?? "Done").font(PDType.rowTitle)
             Text("Keep the LAN cable plugged in. This window closes itself when it's safe to unplug.")
-                .font(.callout).foregroundStyle(.secondary)
+                .font(PDType.meta).foregroundStyle(Theme.look.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .foregroundStyle(Theme.look.ink)
         .padding(16)
         .frame(width: 320, alignment: .leading)
+        .windowLook()
         .onChange(of: handover.status) { _, status in
             if let status { AccessibilityNotification.Announcement(status).post() } // VoiceOver: progress is otherwise silent
         }
+    }
+}
+
+// MARK: - Alerts and the rename sheet
+
+/// What a hand-over's words mean, for their colour: running, done, or something the user has to know.
+enum SwitchText {
+    static func role(_ text: String) -> PDRole {
+        if text.hasSuffix("…") { return .waiting }
+        return switch text { case "Safe to unplug LAN": .ready; case "Wi-Fi connected": .news; default: .fix }
+    }
+
+    static func symbol(_ text: String) -> String {
+        switch role(text) { case .waiting: "arrow.left.arrow.right"; case .ready: "checkmark"; case .news: "wifi"; default: "exclamationmark.triangle.fill" }
+    }
+}
+
+struct SwitchAlertView: View {
+    let title: String, text: String, done: () -> Void
+
+    var body: some View {
+        PDSheet(title, text: text, icon: PDIcon(SwitchText.symbol(title)), role: SwitchText.role(title)) {} buttons: {
+            Button("OK", action: done).keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Close (↩)")
+                .background { Button("Close", action: done).keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true) }
+        }
+        .textSelection(.enabled)
+        .frame(width: 360)
+        .windowLook()
+    }
+}
+
+/// The alert at the end of Switch to Wi-Fi. Modal like an `NSAlert`: `NSApp.abortModal()` closes it when the LAN is unplugged.
+@MainActor
+enum SwitchAlert {
+    static func run(_ title: String, _ text: String) {
+        StatusItemController.shared.closePanel()
+        let panel = make(title, text)
+        panel.center()
+        AccessibilityNotification.Announcement("\(title). \(text)").post()
+        NSApp.runModal(for: panel)
+        panel.orderOut(nil)
+    }
+
+    static func make(_ title: String, _ text: String) -> NSPanel {
+        let host = NSHostingController(rootView: SwitchAlertView(title: title, text: text) { NSApp.stopModal() })
+        let panel = NSPanel(contentViewController: host)
+        panel.styleMask = [.titled]
+        panel.title = "LanGuard"
+        panel.level = .modalPanel
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        return panel
+    }
+}
+
+/// Settings > Interfaces, the pencil: a name only LanGuard uses.
+struct RenameSheet: View {
+    let iface: NetInterface
+    @Binding var name: String
+    /// nil: back to the macOS name.
+    let save: (String?) -> Void, cancel: () -> Void
+
+    var body: some View {
+        PDSheet("Rename Adapter in LanGuard",
+                text: "Only LanGuard uses this name. It doesn't change the adapter's name in macOS (System Settings > Network), which stays \"\(iface.macOSName)\".",
+                icon: "pencil") {
+            TextField("Name", text: $name, prompt: Text(iface.macOSName)).textFieldStyle(.roundedBorder).labelsHidden()
+        } buttons: {
+            if iface.customName != nil {
+                Button("Reset to macOS Name") { save(nil) }.pdButton(tip: "Use \(iface.macOSName) again")
+            }
+            Button("Cancel", action: cancel).keyboardShortcut(.cancelAction).pdButton(tip: "Keep the name as it is (esc)")
+            Button("Rename") { save(name) }.keyboardShortcut(.defaultAction).pdButton(.filled, tip: "Save the name (↩)")
+        }
+        .frame(width: 420)
+        .windowLook()
     }
 }

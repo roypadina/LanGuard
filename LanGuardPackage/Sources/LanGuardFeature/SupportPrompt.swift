@@ -159,7 +159,7 @@ enum SupportPrompt {
         // Not now: Settings/Welcome open, a hand-over running, nobody at the desk, not settled (typing, a menu open) or on a call — retry.
         while !Task.isCancelled, Date() < deadline {
             let windowOpen = NSApp.windows.contains { $0.isVisible && $0.canBecomeMain }
-            if !showing, !FeedbackPrompt.showing, !windowOpen, AppModel.shared.handover.status == nil, !isAway(), settled(),
+            if !showing, !FeedbackPrompt.showing, !windowOpen, !StatusItemController.shared.isPanelOpen, AppModel.shared.handover.status == nil, !isAway(), settled(),
                !GuideWindow.isShowing, !GuideLauncher.quietForSupport(now: Date()) {
                 return ask()
             }
@@ -362,11 +362,7 @@ enum SupportPanel {
         view.layer?.add(pulse, forKey: "supportPulse")
     }
 
-    // shortcut: MenuBarExtra exposes no status-item frame, so find its private NSStatusBarWindow by
-    // class name; nil → snooze just fades. Upgrade if Apple ships a public frame API.
-    private static func statusItemWindow() -> NSWindow? {
-        NSApp.windows.first { $0.className.contains("NSStatusBarWindow") && $0.isVisible }
-    }
+    private static func statusItemWindow() -> NSWindow? { StatusItemController.shared.iconWindow }
 }
 
 /// The receipt: prints out of a slot, itemises what LanGuard did, ends in "TIP? ☕ optional".
