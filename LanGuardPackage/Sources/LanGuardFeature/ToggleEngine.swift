@@ -31,6 +31,8 @@ public final class ToggleEngine: ObservableObject {
         /// Persist / load the last seen wired state across launches.
         public var saveLastWired: (Bool?) -> Void
         public var loadLastWired: () -> Bool?
+        /// `reapply()` found no used wired link: a hand-over still waiting for the LAN must end.
+        public var lanGone: () -> Void
 
         public init(
             activeWiredNames: @escaping () -> [String],
@@ -39,7 +41,8 @@ public final class ToggleEngine: ObservableObject {
             anyWiFiOn: @escaping () -> Bool,
             autoEnabled: @escaping () -> Bool,
             saveLastWired: @escaping (Bool?) -> Void,
-            loadLastWired: @escaping () -> Bool?
+            loadLastWired: @escaping () -> Bool?,
+            lanGone: @escaping () -> Void = {}
         ) {
             self.activeWiredNames = activeWiredNames
             self.wifiTargets = wifiTargets
@@ -48,6 +51,7 @@ public final class ToggleEngine: ObservableObject {
             self.autoEnabled = autoEnabled
             self.saveLastWired = saveLastWired
             self.loadLastWired = loadLastWired
+            self.lanGone = lanGone
         }
     }
 
@@ -67,7 +71,9 @@ public final class ToggleEngine: ObservableObject {
     /// React to a network/wake/launch event. Acts only on a wired-state edge.
     public func evaluate() { evaluate(forgetting: false) }
 
-    private func evaluate(forgetting: Bool) {
+    /// Returns whether a used wired link is up.
+    @discardableResult
+    private func evaluate(forgetting: Bool) -> Bool {
         let active = deps.activeWiredNames()
         let wired = !active.isEmpty
         // Forget the last state only while a used wired link is up. Without one it is what tells that the link just went
@@ -93,11 +99,14 @@ public final class ToggleEngine: ObservableObject {
         lastWired = wired
         deps.saveLastWired(wired)
         publishStatus(wired: wired, active: active)
+        return wired
     }
 
     /// Force a fresh enforcement (used when auto is re-enabled, the interface
     /// selection changes and on Back to LAN): Wi-Fi goes off again if a used wired link is up.
-    public func reapply() { evaluate(forgetting: true) }
+    public func reapply() {
+        if !evaluate(forgetting: true) { deps.lanGone() }
+    }
 
     private func publishStatus(wired: Bool, active: [String]) {
         let on = deps.anyWiFiOn()

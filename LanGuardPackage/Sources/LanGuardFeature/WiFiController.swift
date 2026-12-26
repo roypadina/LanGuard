@@ -30,7 +30,8 @@ public enum WiFiController {
     }
 
     /// True if the named Wi-Fi interface is currently powered on.
-    public static func isPoweredOn(_ name: String) -> Bool {
-        CWWiFiClient.shared().interface(withName: name)?.powerOn() ?? false
-    }
+    public static func isPoweredOn(_ name: String) -> Bool { readPower(name) }
+
+    /// Replaced by tests.
+    static var readPower: (_ name: String) -> Bool = { CWWiFiClient.shared().interface(withName: $0)?.powerOn() ?? false }
 }

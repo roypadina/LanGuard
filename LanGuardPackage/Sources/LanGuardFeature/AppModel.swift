@@ -58,13 +58,10 @@ public final class AppModel: ObservableObject {
                 if ok, edge { SupportPrompt.switchCompleted(wifiOff: false) }
                 guard settings.notificationsEnabled else { return }
                 // A failed power-on leaves the Mac offline: say so instead of staying silent.
-                if ok {
-                    Notifier.post(title: "Wi-Fi on",
-                                  body: "Wired LAN disconnected — Wi-Fi turned back on.")
-                } else {
-                    Notifier.post(title: "Couldn't turn Wi-Fi on",
-                                  body: "Wired LAN disconnected — turn Wi-Fi on from Control Center.")
-                }
+                // Also true when the user switched the adapter off with its cable still in.
+                let cableIn = InterfaceCatalog.wired().contains { !$0.isVirtual && monitor.linkActive($0.bsdName) }
+                Notifier.post(title: ok ? "Wi-Fi on" : "Couldn't turn Wi-Fi on",
+                              body: Self.wifiBackBody(ok: ok, cableIn: cableIn))
             },
             anyWiFiOn: {
                 InterfaceCatalog.wifi()
@@ -80,7 +77,8 @@ public final class AppModel: ObservableObject {
                 guard let raw = UserDefaults.standard.object(forKey: "lastWired") as? Int, raw >= 0
                 else { return nil }
                 return raw == 1
-            }
+            },
+            lanGone: { handover.lanUnplugged() }
         )
         self.engine = ToggleEngine(dependencies: deps)
 
@@ -97,6 +95,12 @@ public final class AppModel: ObservableObject {
         handover.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &bag)
+    }
+
+    /// The banner for Wi-Fi coming back.
+    static func wifiBackBody(ok: Bool, cableIn: Bool) -> String {
+        if cableIn { return ok ? "Wi-Fi turned back on." : "Turn Wi-Fi on from Control Center." }
+        return ok ? "Wired LAN disconnected — Wi-Fi turned back on." : "Wired LAN disconnected — turn Wi-Fi on from Control Center."
     }
 
     /// Called once at launch.

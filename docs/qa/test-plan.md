@@ -154,6 +154,9 @@ Made-up adapters, test closures as actions, buttons pressed through the in-proce
 #### TE-03 | P0 | unit | GUARD | No cable and last state "no cable" or none: Wi-Fi left alone
 #### TE-04 | P0 | unit | GUARD | Back to LAN with a cable turns Wi-Fi off
 #### TE-05 | P0 | unit | GUARD | Auto-Toggle off never touches Wi-Fi
+#### TE-06 | P0 | unit | GUARD | Switching off the last used adapter ends a hand-over waiting for the LAN: Wi-Fi stays on, no status left (`QAHandoverTests.swift`)
+#### TE-07 | P0 | unit | GUARD | With another used link up the hand-over goes on
+#### TE-08 | P1 | unit | GUARD | The Wi-Fi banner says "disconnected" only when no cable is in
 
 ## 3. Harness
 Smallest first. No app-source change is planned (lead: prefer none).

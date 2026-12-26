@@ -29,6 +29,10 @@ public final class Handover: ObservableObject {
 
     init(settings: AppSettings, protection: Protection) { self.settings = settings; self.protection = protection }
 
+    /// The internet check and protection's move reach the network and the root helper: replaced by tests.
+    var reachable: (NWInterface.InterfaceType) async -> Bool = Probe.reachable
+    lazy var settle: () async -> String? = { [protection] in await protection.settle() }
+
     /// LAN came up: keep Wi-Fi on until the LAN reaches the internet and protection has moved
     /// to the LAN, then turn Wi-Fi off. A LAN without internet never cuts Wi-Fi.
     /// `edge` = an automatic switch (wired link came up), counted for the Ko-fi card.
@@ -38,12 +42,13 @@ public final class Handover: ObservableObject {
         guard !manualWiFi, !on.isEmpty else { return }
         run {
             self.status = "Waiting for LAN internet…"
-            while !(await Probe.reachable(.wiredEthernet)) {
+            while !(await self.reachable(.wiredEthernet)) {
                 try await Task.sleep(for: .seconds(2))
             }
+            try Task.checkCancellation()  // cancelled while asking: post nothing more
             self.status = "Moving traffic to LAN…"
             self.protection.preferWiFi = false
-            let iface = await self.protection.settle()
+            let iface = await self.settle()
             try Task.checkCancellation()
             if let iface, on.contains(iface) {
                 // Protection could not move to the LAN: cutting Wi-Fi now would drop its connections.
