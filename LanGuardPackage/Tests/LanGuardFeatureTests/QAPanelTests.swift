@@ -154,6 +154,21 @@ final class QAPanelTests: QACase {
         }
     }
 
+    /// A real wired link is said in the header whether or not LanGuard uses it; the button still follows the used ones.
+    func test_PN09_headerNeverContradictsACard() {
+        func sentence(_ used: Bool, virtual: Bool = false) -> String {
+            state { $0.wiredUp = false; $0.adapters = [PanelTests.adapter("en7", "Dock", virtual: virtual, active: true, used: used),
+                                                       adapter("en0", "Wi-Fi", wifi: true, active: false)] }.sentence
+        }
+        XCTAssertEqual(sentence(false), "You're on the LAN")
+        XCTAssertEqual(sentence(true, virtual: true), "You're on the LAN", "a virtual adapter the user switched on")
+        XCTAssertEqual(sentence(false, virtual: true), "No LAN, Wi-Fi is off", "a virtual adapter is not a cable")
+        let view = panel(state { $0.wiredUp = false; $0.adapters[0].used = false })
+        XCTAssertTrue(words(view).contains("You're on the LAN"))
+        press(view, switchButton)
+        XCTAssertEqual(done, [])
+    }
+
     // MARK: the panel's controls
 
     func test_PN07_buttonsActOnce() {

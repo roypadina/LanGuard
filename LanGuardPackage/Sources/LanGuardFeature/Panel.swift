@@ -36,8 +36,11 @@ struct PanelState {
         return adapters.filter { !$0.iface.isWiFi && !shown.contains($0.id) }
     }
 
+    /// Any real wired link (or a virtual one LanGuard uses), used or not, so the header never contradicts a card.
+    /// `wiredUp` is only the used ones: it drives the button.
     var sentence: String {
-        switch (wiredUp, wifiOn) {
+        let link = adapters.contains { !$0.iface.isWiFi && $0.active && (!$0.iface.isVirtual || $0.used) }
+        return switch (link, wifiOn) {
         case (true, true): "LAN and Wi-Fi are on"
         case (true, false): "You're on the LAN"
         case (false, true): "You're on Wi-Fi"

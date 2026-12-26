@@ -65,10 +65,14 @@ public final class ToggleEngine: ObservableObject {
     }
 
     /// React to a network/wake/launch event. Acts only on a wired-state edge.
-    public func evaluate() {
+    public func evaluate() { evaluate(forgetting: false) }
+
+    private func evaluate(forgetting: Bool) {
         let active = deps.activeWiredNames()
         let wired = !active.isEmpty
-        let prev = lastWired
+        // Forget the last state only while a used wired link is up. Without one it is what tells that the link just went
+        // (its switch turned off, or the cable pulled and not yet reported), so Wi-Fi comes back on.
+        let prev = forgetting && wired ? nil : lastWired
         Log.write("evaluate: wired=\(wired) prev=\(prev.map { $0 ? "true" : "false" } ?? "nil") active=\(active) auto=\(deps.autoEnabled())")
 
         if deps.autoEnabled() {
@@ -91,13 +95,9 @@ public final class ToggleEngine: ObservableObject {
         publishStatus(wired: wired, active: active)
     }
 
-    /// Force a fresh enforcement (used when auto is re-enabled or the
-    /// interface selection changes): clears edge memory then evaluates.
-    public func reapply() {
-        lastWired = nil
-        deps.saveLastWired(nil)
-        evaluate()
-    }
+    /// Force a fresh enforcement (used when auto is re-enabled, the interface
+    /// selection changes and on Back to LAN): Wi-Fi goes off again if a used wired link is up.
+    public func reapply() { evaluate(forgetting: true) }
 
     private func publishStatus(wired: Bool, active: [String]) {
         let on = deps.anyWiFiOn()

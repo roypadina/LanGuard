@@ -140,10 +140,20 @@ Made-up adapters, test closures as actions, buttons pressed through the in-proce
 #### PN-06 | P0 | unit | GUARD | Protection off, on, panicked, failed, paused: pill and Panic / Re-Enable buttons
 #### PN-07 | P0 | unit | GUARD | Switch, Panic, Re-Enable, Settings, Back to LAN each call their action once
 #### PN-08 | P0 | unit | GUARD | Auto-Toggle and an adapter switch call once with the new value and the right adapter
+#### PN-09 | P0 | unit | GUARD | The header follows any real wired link (or a used virtual one); the button follows the used ones
 #### SR-01 | P0 | unit | GUARD | A Settings redraw and the page's 2 s refresh do not end a shortcut recording
 #### SR-02 | P0 | unit | GUARD | A recorded combo is saved once; the next key press is not recorded
 #### SR-03 | P0 | unit | GUARD | Return or a plain key while recording is refused: nothing saved, still recording
 #### SR-04 | P0 | unit | GUARD | Escape ends the recording and registers the old shortcut once
+
+### TE — Re-applying after a switch, Auto-Toggle or Back to LAN
+`ToggleEngine` on stand-ins (`QAToggleTests.swift`); each asserts the calls for Wi-Fi power and the saved last state.
+
+#### TE-01 | P0 | unit | GUARD | Switching off the adapter that holds Wi-Fi off turns Wi-Fi on
+#### TE-02 | P0 | unit | GUARD | A switch flipped right after the pull turns Wi-Fi on, once
+#### TE-03 | P0 | unit | GUARD | No cable and last state "no cable" or none: Wi-Fi left alone
+#### TE-04 | P0 | unit | GUARD | Back to LAN with a cable turns Wi-Fi off
+#### TE-05 | P0 | unit | GUARD | Auto-Toggle off never touches Wi-Fi
 
 ## 3. Harness
 Smallest first. No app-source change is planned (lead: prefer none).

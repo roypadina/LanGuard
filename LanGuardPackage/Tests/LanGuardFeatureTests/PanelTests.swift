@@ -52,7 +52,7 @@ final class PanelTests: XCTestCase {
 
     func test_sentence() {
         func sentence(_ wired: Bool, _ wifi: Bool) -> String {
-            Self.docked { $0.wiredUp = wired; $0.adapters[1].active = wifi }.sentence
+            Self.docked { $0.adapters[0].active = wired; $0.adapters[1].active = wifi }.sentence
         }
         XCTAssertEqual(sentence(true, false), "You're on the LAN")
         XCTAssertEqual(sentence(true, true), "LAN and Wi-Fi are on")
@@ -85,7 +85,7 @@ final class PanelTests: XCTestCase {
     func test_sentenceFits() {
         for wired in [true, false] {
             for wifi in [true, false] {
-                let words = Self.docked { $0.wiredUp = wired; $0.adapters[1].active = wifi }.sentence
+                let words = Self.docked { $0.adapters[0].active = wired; $0.adapters[1].active = wifi }.sentence
                 XCTAssertLessThan(NSHostingView(rootView: Text(words).font(PDType.sentence)).fittingSize.width, LanPanelView.width - 120, words)
             }
         }

@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - The Guide and What's New windows use the app's own colours again, and the example text in the feedback form's title field is light again.
 - Recording a new shortcut now stops when you leave the Switching page or the Settings window, and the old shortcut stays.
+- Wi-Fi now comes back on when you switch off the adapter that was keeping it off, or flip a switch just as you pull the cable. Before, it stayed off and pulling the cable did not turn it back on.
 
 ## [1.7.1] - 2026-12-25
 
