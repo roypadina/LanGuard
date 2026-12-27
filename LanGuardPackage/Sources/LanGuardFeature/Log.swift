@@ -3,7 +3,7 @@ import AppKit
 
 /// File logger gated by the `debugLoggingEnabled` setting.
 ///
-/// Off by default. When the user turns on **Settings → Debug → Enable debug
+/// Off by default. When the user turns on **Settings → About → Enable debug
 /// logging**, events are appended to `~/Library/Logs/LanGuard/languard.log`
 /// (rotated at ~1 MB, one backup kept). The intent: a user hitting a problem
 /// flips this on, reproduces it, then sends us the file.

@@ -30,7 +30,7 @@ enum GuideApp {
     static let reviewedFor = "1.6.0"
 
     static let tour: [GuidePage] = [
-        GuidePage(tour: "menu-bar", introduced: "1.5.0", updated: "NEXT", changed: "A click opens a panel with your adapters; right-click for the menu",
+        GuidePage(tour: "menu-bar", introduced: "1.5.0", updated: "1.8.0", changed: "A click opens a panel with your adapters; right-click for the menu",
                   title: "LanGuard lives in the menu bar",
                   text: "Its icon shows LAN, Wi-Fi or paused. Click it for a card per adapter, Auto-Toggle Wi-Fi and Switch to Wi-Fi (Safe Unplug). Right-click or Control-click it for the menu, where LanGuard Guide opens this guide again.",
                   picture: "The LanGuard panel open under its icon: you're on the LAN, and a card for the adapter Desk dock with its link up.", art: .menuBar),
@@ -50,7 +50,7 @@ enum GuideApp {
                   title: "Keep connections alive",
                   text: "Optional: in Settings › Protection, click Install helper… (admin password once). With Protect connections on, open connections survive plugging and unplugging on networks where LAN and Wi-Fi share a router.",
                   picture: "Settings, Protection: Protect connections and Protect this network on, status On.", art: .protection),
-        GuidePage(tour: "panic", introduced: "1.5.0", updated: "NEXT", changed: "Panic is in the panel, and still first in the menu",
+        GuidePage(tour: "panic", introduced: "1.5.0", updated: "1.8.0", changed: "Panic is in the panel, and still first in the menu",
                   title: "One click back to normal networking",
                   text: "With the helper installed, Restore Normal Networking (Panic) is on the panel's protection card and first in the right-click menu. It removes everything protection added. Re-Enable Connection Protection turns it back on.",
                   picture: "The panel's Connection Protection card with the Restore Normal Networking (Panic) button.", art: .panic),
@@ -67,7 +67,7 @@ enum GuideApp {
                   title: "New: the LanGuard Guide",
                   text: "A short guide walks through the menu, Switch to Wi-Fi, connection protection and Panic. Open it any time from LanGuard Guide in the menu, in About or in Settings › General.",
                   picture: "The first page of the LanGuard Guide.", art: .menuBar, guide: "menu-bar"),
-        GuidePage(news: "panel", introduced: "NEXT",
+        GuidePage(news: "panel", introduced: "1.8.0",
                   title: "A click now opens a panel",
                   text: "The menu bar icon opens a card per adapter with its state, Auto-Toggle Wi-Fi, connection protection and Switch to Wi-Fi (Safe Unplug). The menu with every command is a right-click away, or behind the panel's ⋯.",
                   picture: "The LanGuard panel open under its icon: you're on the LAN, and a card for the adapter Desk dock with its link up.", art: .menuBar, guide: "menu-bar"),
@@ -75,10 +75,10 @@ enum GuideApp {
                   title: "Give your adapters your own names",
                   text: "In Settings › Interfaces, click the pencil next to an adapter and type a name. LanGuard uses it in Settings and the Wi-Fi off banner; the name in System Settings › Network stays as it is. Reset to macOS Name undoes it.",
                   picture: "Settings, Interfaces: a USB LAN adapter renamed Desk dock, with a pencil next to every adapter.", art: .interfaces, guide: "interfaces"),
-        GuidePage(news: "fixes", introduced: "1.6.1", updated: "1.7.1", changed: "Lists the fixes in this update",
+        GuidePage(news: "fixes", introduced: "1.6.1", updated: "1.8.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "Maintenance release: small internal fixes, nothing changes in how you use the app.",
-                  picture: "Settings, Interfaces: each adapter with its name from the current Location.", art: .interfaces)
+                  text: "Wi-Fi comes back on when you switch off the adapter that kept it off, or flip a switch as you pull the cable. Settings no longer crashes reading adapters. Shortcut recording ends when you leave; Guide and form colours are back.",
+                  picture: "Settings, Interfaces: the switch that says whether an adapter turns Wi-Fi off, on for Desk dock.", art: .interfaces)
     ]
 }
 
@@ -283,7 +283,7 @@ struct GuidePicture: View {
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(width: 520)
+        .frame(width: 508)
         .fixedSize(horizontal: false, vertical: true)
         .background(.background, in: RoundedRectangle(cornerRadius: 10))
         .clipShape(RoundedRectangle(cornerRadius: 10))

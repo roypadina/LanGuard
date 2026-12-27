@@ -185,7 +185,7 @@ full component map.
 
 ## Connection protection & Panic
 
-Optional (Settings → Connection protection, off by default). LanGuard keeps a stable address that moves
+Optional (Settings → Protection, off by default). LanGuard keeps a stable address that moves
 between LAN and Wi-Fi, so connections (agents, VPNs, downloads) survive plugging/unplugging the cable.
 Example: docked in the office with Claude Code or Codex running, press the Switch to Wi-Fi shortcut before
 a meeting, unplug once LanGuard says it's safe, and the agents keep running. Plug the dock back in and
@@ -194,7 +194,7 @@ Protection only applies on networks where LAN and Wi-Fi share a router. Everythi
 address plus two routes (`0.0.0.0/1`, `128.0.0.0/1`), and copies of those two routes limited to the other
 connection (so apps bound to it, e.g. Tailscale, keep working) — nothing persistent; a reboot clears it.
 A root guardian checks every ~3 s and removes everything when the network looks wrong. When an update
-changes the helper, the status reads "helper update needed": click Settings → Connection protection → **Update helper…**.
+changes the helper, the status reads "helper update needed": click Settings → Protection → **Update helper…**.
 Limits: IPv4 only; needs DHCP on both LAN and Wi-Fi; don't combine with a full-tunnel VPN ("send all
 traffic", e.g. OpenVPN `redirect-gateway`) — split-tunnel VPNs (Pritunl profiles with routes, Tailscale) work.
 Pulling a whole dock removes its network adapter: VPN clients tied to it (e.g. Pritunl/OpenVPN) may
@@ -288,7 +288,7 @@ Also remove it under **System Settings → General → Login Items** if it's sti
 
 ## Reporting a bug
 
-Hit something odd (Wi-Fi toggling when it shouldn't, etc.)? Choose **Report a Bug…** in the menu-bar menu: it becomes a GitHub issue, no GitHub account needed (see [Privacy](#privacy)). With **Settings → Debug → Enable debug logging** on, you can attach the recent log in the same form. Or turn on **Settings → Debug →
+Hit something odd (Wi-Fi toggling when it shouldn't, etc.)? Choose **Report a Bug…** in the menu-bar menu: it becomes a GitHub issue, no GitHub account needed (see [Privacy](#privacy)). With **Settings → About → Enable debug logging** on, you can attach the recent log in the same form. Or turn on **Settings → About →
 Enable debug logging**, reproduce it, then click **Reveal Logs in Finder** and attach
 `~/Library/Logs/LanGuard/languard.log` to your [issue](https://github.com/roypadina/LanGuard/issues). Check it first: it can hold IP and MAC addresses.
 The log stays on your Mac until you send it.

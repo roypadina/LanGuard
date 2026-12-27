@@ -7,18 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-27
+
 ### Added
-- Clicking the menu bar icon opens a panel: how your Mac is connected, a card for each wired and Wi-Fi adapter with its state and the switch from Settings > Interfaces, Auto-Toggle Wi-Fi, connection protection with Restore Normal Networking (Panic), Switch to Wi-Fi (Safe Unplug) and Settings. Return presses Switch to Wi-Fi or Back to LAN. Ports with nothing in them fold into one line.
+- **A panel on the menu bar icon:** how your Mac is connected, a card for each wired and Wi-Fi adapter with its state and the switch from Settings > Interfaces, Auto-Toggle Wi-Fi, connection protection with Restore Normal Networking (Panic), Switch to Wi-Fi (Safe Unplug) and Settings. Return presses Switch to Wi-Fi or Back to LAN.
 
 ### Changed
-- The menu opens with a right-click or Control-click on the icon, or from the panel's ⋯, with every command as before.
-- Settings has its pages in a sidebar, in the look of the panel, with the same settings, words and defaults. Settings also no longer reads adapter links while it is drawing, which could crash it.
-- A new look, shared with the author's other menu-bar apps: soft colours in light and dark, rounded type, clear buttons. The switch progress window, the "Safe to unplug" alert, Rename Adapter, Welcome and About match. How LanGuard switches and protects your network did not change.
+- **A click on the icon now opens the panel.** The menu, with every command as before, opens with a right-click or Control-click on the icon, or from the panel's ⋯.
+- **A new look** in light and dark for Settings, Welcome, About, the switch progress window and the "Safe to unplug" alert. Settings has its pages in a sidebar, with the same settings and defaults.
+- Apart from the Wi-Fi fix below, how LanGuard switches and protects your network did not change.
 
 ### Fixed
+- Wi-Fi now comes back on when you switch off the adapter that was keeping it off, or flip a switch just as you pull the cable. Before, it stayed off, and pulling the cable did not turn it back on.
+- Settings could crash while reading adapter links.
+- Recording a new shortcut stops when you leave the Switching page or the Settings window, and the old shortcut stays.
 - The Guide and What's New windows use the app's own colours again, and the example text in the feedback form's title field is light again.
-- Recording a new shortcut now stops when you leave the Switching page or the Settings window, and the old shortcut stays.
-- Wi-Fi now comes back on when you switch off the adapter that was keeping it off, or flip a switch just as you pull the cable. Before, it stayed off and pulling the cable did not turn it back on.
 
 ## [1.7.1] - 2026-12-25
 
