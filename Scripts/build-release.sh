@@ -8,7 +8,8 @@
 set -e
 cd "$(dirname "$0")/.."
 xcodebuild -workspace LanGuard.xcworkspace -scheme LanGuard -configuration Release \
-  -destination 'generic/platform=macOS' -derivedDataPath build build
+  -destination 'generic/platform=macOS' -derivedDataPath build \
+  ENABLE_CODE_COVERAGE=NO CLANG_COVERAGE_MAPPING=NO build # coverage maps carry the build folder's paths
 APP=build/Build/Products/Release/LanGuard.app
 # Relay for Report a Bug + usage data: release builds only, never committed, so forks and source builds post nowhere.
 if [ -n "${FEEDBACK_ENDPOINT:-}" ]; then
@@ -22,6 +23,8 @@ if [ -z "$ID" ] && security find-identity -v -p codesigning | grep -q "KeyLayout
   ID="KeyLayoutSwitcher Dev"
 fi
 if [ -n "$ID" ]; then
+  # Debug and local symbols carry the build folder's paths too. Breaks the signature, so only where one follows.
+  strip -S -x "$APP/Contents/MacOS/LanGuard"
   # Inside-out: Sparkle's nested helpers and framework, then the app (the root helper is a shell script).
   find "$APP/Contents" -depth \( -name '*.framework' -o -name '*.xpc' -o -name '*.app' -o -name '*.dylib' \
     -o \( -name Autoupdate -type f \) \) -not -path "$APP" | while read -r f; do
