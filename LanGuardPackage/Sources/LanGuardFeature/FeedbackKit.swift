@@ -161,6 +161,22 @@ enum FeedbackClient {
     }
 }
 
+/// The report that is typed and not sent yet. Written on every edit, so a quit, an update or a crash loses nothing.
+/// It stays in the app's own preferences file on this Mac (readable by the user only) and is never part of the usage data.
+struct FeedbackDraft: Codable, Equatable {
+    var title: String, details: String, includeDiagnostics: Bool, includeLog: Bool
+
+    @MainActor static var defaults = UserDefaults.standard  // tests use their own
+    static let key = "feedbackDraft"
+
+    @MainActor static var stored: FeedbackDraft? {
+        get { defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(FeedbackDraft.self, from: $0) } }
+        set {
+            if let newValue { defaults.set(try? JSONEncoder().encode(newValue), forKey: key) } else { defaults.removeObject(forKey: key) }
+        }
+    }
+}
+
 /// The one Send Feedback window. Reopening brings it forward with the requested kind.
 @MainActor
 enum FeedbackWindow {
@@ -177,6 +193,7 @@ enum FeedbackWindow {
             window.close()  // "Thanks" from the last report: start a fresh form
         }
         let model = FeedbackFormModel(app: app, kind: kind)
+        model.keepDraft()
         let host = NSHostingController(rootView: FeedbackForm(model: model))
         host.sizingOptions = .preferredContentSize
         let w = NSWindow(contentViewController: host)
@@ -187,8 +204,7 @@ enum FeedbackWindow {
         model.close = { [weak w] in w?.close() }
         var observer: NSObjectProtocol?
         observer = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
-            MainActor.assumeIsolated {  // the typed text stays in `model.draft` for the next open (MOD-6: nothing is lost)
-                FeedbackFormModel.keepDraft(model)
+            MainActor.assumeIsolated {  // the typed text stays in `FeedbackDraft.stored` for the next open (MOD-6: nothing is lost)
                 window = nil
                 Self.model = nil
                 if let observer { NotificationCenter.default.removeObserver(observer) }
@@ -209,24 +225,40 @@ final class FeedbackFormModel {
 
     let app: FeedbackApp
     var kind: FeedbackKind
-    var title = ""
-    var details = ""
-    var includeDiagnostics = true
-    var includeLog = false  // off by default: even redacted, a log says when you had meetings
+    var title = "" { didSet { saveDraft() } }
+    var details = "" { didSet { saveDraft() } }
+    var includeDiagnostics = true { didSet { saveDraft() } }
+    var includeLog = false { didSet { saveDraft() } }  // off by default: even redacted, a log says when you had meetings
     var phase = Phase.editing
     var close: () -> Void = {}
-    private let opened: Date
-    private static var draft: (title: String, details: String)?
+    private var opened = Date()
+    private var keepsDraft = false
 
     init(app: FeedbackApp, kind: FeedbackKind) {
         self.app = app
         self.kind = kind
-        // A restored draft was written earlier: don't let the relay's 3-second bot check refuse it.
-        if let draft = Self.draft { title = draft.title; details = draft.details; opened = Date(timeIntervalSinceNow: -3) } else { opened = Date() }
     }
 
-    static func keepDraft(_ model: FeedbackFormModel) {
-        if model.phase.isDone { draft = nil } else { draft = (model.title, model.details) }
+    /// Puts the stored draft back and stores every edit from now on. Only the window calls it: a form made for a picture never touches a draft.
+    func keepDraft() {
+        if let draft = FeedbackDraft.stored {
+            (title, details) = (draft.title, draft.details)
+            (includeDiagnostics, includeLog) = (draft.includeDiagnostics, draft.includeLog)
+            opened = Date(timeIntervalSinceNow: -3)  // written earlier: don't let the relay's 3-second bot check refuse it
+        }
+        keepsDraft = true
+    }
+
+    private func saveDraft() {
+        guard keepsDraft else { return }
+        FeedbackDraft.stored = title.isEmpty && details.isEmpty ? nil
+            : FeedbackDraft(title: title, details: details, includeDiagnostics: includeDiagnostics, includeLog: includeLog)
+    }
+
+    /// The window may have closed mid-send: never offer the same report again, but keep a newer text typed since.
+    func dropSentDraft() {
+        guard keepsDraft, let draft = FeedbackDraft.stored, draft.title == title, draft.details == details else { return }
+        FeedbackDraft.stored = nil
     }
 
     var hasRelay: Bool { !app.endpoint.isEmpty }
@@ -253,7 +285,7 @@ final class FeedbackFormModel {
             case .success(let sent):
                 phase = .sent(sent.number, sent.url)
                 if kind == .bug { app.onBugSent() }
-                Self.draft = nil  // the window may have closed mid-send: never offer the same report again
+                dropSentDraft()
                 AccessibilityNotification.Announcement("Sent. Issue \(sent.number) is open on GitHub.").post()
             case .failure(let failure):
                 phase = .failed(failure)
@@ -265,7 +297,6 @@ final class FeedbackFormModel {
     func openOnGitHub() {
         NSWorkspace.shared.open(FeedbackClient.githubURL(app, kind: kind, title: title, details: details,
                                                          diagnostics: includeDiagnostics ? diagnostics : nil, log: attachedLog))
-        Self.draft = nil
         title = ""
         details = ""
         close()
