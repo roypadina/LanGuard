@@ -27,7 +27,7 @@ enum GuideApp {
     }
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
-    static let reviewedFor = "1.6.0"
+    static let reviewedFor = "1.8.1"
 
     static let tour: [GuidePage] = [
         GuidePage(tour: "menu-bar", introduced: "1.5.0", updated: "1.8.0", changed: "A click opens a panel with your adapters; right-click for the menu",
@@ -75,9 +75,9 @@ enum GuideApp {
                   title: "Give your adapters your own names",
                   text: "In Settings › Interfaces, click the pencil next to an adapter and type a name. LanGuard uses it in Settings and the Wi-Fi off banner; the name in System Settings › Network stays as it is. Reset to macOS Name undoes it.",
                   picture: "Settings, Interfaces: a USB LAN adapter renamed Desk dock, with a pencil next to every adapter.", art: .interfaces, guide: "interfaces"),
-        GuidePage(news: "fixes", introduced: "1.6.1", updated: "1.8.0", changed: "Lists the fixes in this update",
+        GuidePage(news: "fixes", introduced: "1.6.1", updated: "1.8.1", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "Wi-Fi comes back on when you switch off the adapter that kept it off, or flip a switch as you pull the cable. Settings no longer crashes reading adapters. Shortcut recording ends when you leave; Guide and form colours are back.",
+                  text: "A report or a request you typed but did not send is back when you open its window again, also after a quit, an update or a crash.",
                   picture: "Settings, Interfaces: the switch that says whether an adapter turns Wi-Fi off, on for Desk dock.", art: .interfaces)
     ]
 }

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-30
+
 ### Added
 - Added a switch for anonymous usage data to the Welcome window.
 
