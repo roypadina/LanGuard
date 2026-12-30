@@ -93,14 +93,14 @@ manually flip Wi-Fi back on while docked, it stays on until you next unplug.
 
 |  | **LanGuard** | BridgeChecker | ToggleWifi |
 |---|:---:|:---:|:---:|
-| Price | **Free** | Paid (~$50) | Free |
+| Price | **Free** | $49 a year | Free |
 | Open source | ✅ (MIT) | ❌ | ✅ |
 | Per-interface selection | ✅ | ✅ | ❌ |
 | Edge-based (respects manual toggle) | ✅ | — | — |
 | Wake-from-sleep handling | ✅ | — | not documented |
 | No admin / sudo (core feature) | ✅ | — | ❌ (needs admin) |
 
-<sub>Comparison based on each project's public docs at time of writing; verify current details on their sites. LanGuard is **not** notarized (ad-hoc signed) — see [Is it safe?](#is-it-safe).</sub>
+<sub>Comparison based on each project's public docs at time of writing; verify current details on their sites. LanGuard is signed with my own certificate, **not** notarized — see [Is it safe?](#is-it-safe).</sub>
 
 ## Install
 
@@ -114,7 +114,7 @@ macOS 14 Sonoma or later · Apple Silicon and Intel (universal binary)
 brew install --cask roypadina/tap/languard
 ```
 
-> LanGuard is ad-hoc signed (not notarized). On first launch macOS blocks it: open **System Settings →
+> LanGuard is signed with my own certificate, not notarized by Apple. On first launch macOS blocks it: open **System Settings →
 > Privacy & Security**, scroll down and click **Open Anyway** (right-click → Open no longer works on macOS 15+).
 > Or clear the quarantine flag once:
 > ```bash
@@ -228,7 +228,7 @@ Fair question — it toggles your network and launches at login. Here's the hone
   read-only `ifconfig` (a link-state fallback) and a one-time `launchctl` to remove the legacy
   LaunchAgent — never `networksetup`, never with elevated privileges.
 - **No admin by default.** The core Wi-Fi toggle never asks for your password. Only the optional connection protection installs a root helper (a shell script, so it runs on Apple Silicon and Intel alike), a LaunchDaemon guardian and a sudo rule for that helper alone. Panic and uninstall remove all of it.
-- **Ad-hoc signed, _not_ notarized.** That's the one rough edge: macOS can't verify the
+- **Signed with my own certificate, _not_ notarized.** That's the one rough edge: macOS can't verify the
   developer, so the first launch is blocked until you click **Open Anyway** in System Settings → Privacy & Security
   (or clear quarantine with the `xattr` command above). Notarization needs a paid Apple Developer ID;
   it's on the roadmap. If you'd rather not trust a prebuilt binary, **build from source**.
