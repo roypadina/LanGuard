@@ -33,6 +33,29 @@ final class ScreenshotRenderTests: XCTestCase {
         try png.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name))
     }
 
+    func test_renderWelcome() throws {
+        guard let dir = ProcessInfo.processInfo.environment["RENDER_WELCOME"] else {
+            throw XCTSkip("set RENDER_WELCOME=<dir> to render")
+        }
+        _ = NSApplication.shared
+        let icon = NSApp.applicationIconImage
+        let endpoint = UsageData.endpoint
+        defer {
+            NSApp.applicationIconImage = icon
+            UsageData.endpoint = endpoint
+        }
+        let assets = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../../LanGuard/Assets.xcassets/AppIcon.appiconset").standardizedFileURL
+        NSApp.applicationIconImage = try XCTUnwrap(NSImage(contentsOf: assets.appendingPathComponent("icon_128x128@2x.png")))
+        UsageData.endpoint = { "http://127.0.0.1:8787" }
+        let stage = ProcessInfo.processInfo.environment["WELCOME_STAGE"] ?? "after"
+        for dark in [false, true] {
+            NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            let view = WelcomeView(model: AppModel(), onOpenSettings: {}, onDone: {})
+            try render(view, size: NSHostingView(rootView: view).fittingSize,
+                       to: "LanGuard-\(stage)-\(dark ? "dark" : "light").png", dir: dir, dark: dark)
+        }
+    }
+
     func test_renderScreenshots() throws {
         guard let dir = ProcessInfo.processInfo.environment["RENDER_SCREENSHOTS"] else {
             throw XCTSkip("set RENDER_SCREENSHOTS=<dir> to render")

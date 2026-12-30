@@ -247,7 +247,7 @@ Fair question — it toggles your network and launches at login. Here's the hone
 
 The complete list of fields is one function: `UsageData.report` in [UsageData.swift](LanGuardPackage/Sources/LanGuardFeature/UsageData.swift). The report goes through a small relay I run on Cloudflare, which keeps a copy and forwards it to [TelemetryDeck](https://telemetrydeck.com) (EU-hosted, built for privacy). Neither stores your IP address. The first report waits at least 24 hours after you install or update to a version that has the switch.
 
-**Turn it off:** Settings → General → Usage Data, or `defaults write com.roy.languard usageDataEnabled -bool false`. Off deletes the random ID and any counts not yet sent, and nothing more is sent.
+**Turn it off:** In Welcome, in Settings → General → Usage Data, or `defaults write com.roy.languard usageDataEnabled -bool false`. Off deletes the random ID and any counts not yet sent, and nothing more is sent.
 
 **Bug reports and feature requests** you send from the app go through the same relay and become public GitHub issues. They hold what you type, the app and Mac details shown under the checkbox (app and macOS version, Apple Silicon or Intel, auto-toggle on/off, wired link up or down and Wi-Fi on or off, connection protection state; ticked by default, untick to leave them out) and, only if you tick it and debug logging is on, the recent debug log with IPv4 addresses, MAC addresses and your user name hidden (it can still show your shortcut and adapter names like en7). Source builds (without the release relay) open GitHub in your browser instead and send nothing.
 
