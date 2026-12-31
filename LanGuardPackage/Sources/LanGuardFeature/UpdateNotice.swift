@@ -19,12 +19,12 @@ struct UpdateNoticeState: Codable {
 
     private struct Reminder: Codable {
         var snoozedUntil: Date?
-        var shown = false
         var closed = false
     }
 
     var offer: UpdateOffer?
     private var reminders: [String: Reminder] = [:]
+    private var lastPopUp: Date?
 
     mutating func removeInstalled(running: String) {
         guard let installed = GuideVersion(running) else { return }
@@ -43,15 +43,15 @@ struct UpdateNoticeState: Codable {
         set { if let offer { reminders[offer.version] = newValue } }
     }
 
-    func wake(choice: UpdateChoice, quietPopUp: Bool, automaticInstall: Bool, now: Date) -> Wake {
-        guard offer != nil, choice != .never, !automaticInstall, !activeReminder.closed else { return .hidden }
-        if choice == .quiet, !quietPopUp { return .hidden }
-        if let until = activeReminder.snoozedUntil { return until > now ? .at(until) : .now }
-        return choice == .quiet && activeReminder.shown ? .hidden : .now
+    func wake(choice: UpdateChoice, now: Date) -> Wake {
+        guard offer != nil, choice != .never, !activeReminder.closed else { return .hidden }
+        var due = activeReminder.snoozedUntil
+        if due == nil, choice == .weekly { due = lastPopUp?.addingTimeInterval(UpdateChoice.week) }
+        return due.map { $0 > now ? .at($0) : .now } ?? .now
     }
 
-    mutating func presented() {
-        activeReminder.shown = true
+    mutating func presented(at now: Date) {
+        lastPopUp = now
         activeReminder.snoozedUntil = nil
     }
 
@@ -75,7 +75,7 @@ final class UpdateNotice: NSObject, ObservableObject, SPUUpdaterDelegate, SPUSta
     )
 
     @Published private(set) var choice: UpdateChoice = .rightAway
-    @Published private(set) var quietPopUp = false
+    @Published private(set) var checks = false
     @Published private(set) var automaticInstall = false
     @Published private(set) var offeredVersion: String?
     @Published private(set) var canCheck = false
@@ -83,6 +83,7 @@ final class UpdateNotice: NSObject, ObservableObject, SPUUpdaterDelegate, SPUSta
     private let name: String
     private let theme: PDTheme
     private let icon: PDIcon?
+    private let releaseNotes: URL
     private let bundle: Bundle
     private let defaults: UserDefaults
     private let runningVersion: String
@@ -96,13 +97,14 @@ final class UpdateNotice: NSObject, ObservableObject, SPUUpdaterDelegate, SPUSta
     private var panel: UpdateNoticePanel?
     private var wakeTask: Task<Void, Never>?
 
-    init(name: String, theme: PDTheme, icon: PDIcon? = nil, bundle: Bundle = .main,
+    init(name: String, theme: PDTheme, icon: PDIcon? = nil, releaseNotes: URL, bundle: Bundle = .main,
          defaults: UserDefaults = .standard, isBusy: @escaping @MainActor () -> Bool = { false },
          makeWay: @escaping @MainActor () -> Void = {}, present: @escaping @MainActor (NSPanel) -> Void = { $0.orderFrontRegardless() },
          userCheck: @escaping @MainActor (SPUUpdater) -> Void = { $0.checkForUpdates() }) {
         self.name = name
         self.theme = theme
         self.icon = icon
+        self.releaseNotes = releaseNotes
         self.bundle = bundle
         self.defaults = defaults
         runningVersion = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
@@ -138,15 +140,18 @@ final class UpdateNotice: NSObject, ObservableObject, SPUUpdaterDelegate, SPUSta
     }
 
     func choose(_ value: UpdateChoice) {
-        guard let sparkle else { return }
-        value.apply(to: sparkle, defaults: defaults)
+        defaults.set(value.rawValue, forKey: UpdatePreferences.popUpKey)
         refresh()
     }
 
-    func setQuietPopUp(_ enabled: Bool) {
-        defaults.set(enabled, forKey: UpdatePreferences.quietPopUpKey)
+    func setChecks(_ on: Bool) {
+        guard let sparkle else { return }
+        UpdatePreferences.setChecks(on, in: sparkle)
         refresh()
     }
+
+    /// Every version's changes, in the browser.
+    func openReleaseNotes() { NSWorkspace.shared.open(releaseNotes) }
 
     func checkForUpdates() {
         guard let sparkle, sparkle.canCheckForUpdates else { return }
@@ -176,13 +181,14 @@ final class UpdateNotice: NSObject, ObservableObject, SPUUpdaterDelegate, SPUSta
     }
 
     func updater(_ updater: SPUUpdater, shouldProceedWithUpdate item: SUAppcastItem, updateCheck: SPUUpdateCheck) throws {
-        guard updateCheck == .updatesInBackground, !updater.automaticallyDownloadsUpdates else { return }
+        guard updateCheck == .updatesInBackground else { return }
         let offer = UpdateOffer(version: item.displayVersionString, notes: item.itemDescription ?? "")
         if state.offer?.version != offer.version { hidePanel() }
         state.offer = offer
         state.removeInstalled(running: runningVersion)
         save()
-        throw Self.offerRecorded
+        // With automatic installs Sparkle goes on, downloads it and installs it when the app quits.
+        if !updater.automaticallyDownloadsUpdates { throw Self.offerRecorded }
     }
 
     func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: Error?) {
@@ -203,13 +209,9 @@ final class UpdateNotice: NSObject, ObservableObject, SPUUpdaterDelegate, SPUSta
                  forUpdate item: SUAppcastItem, state: SPUUserUpdateState) {
         switch choice {
         case .skip: self.state.clear(through: item.displayVersionString)
-        case .dismiss:  // Remind Me Later: the menu keeps the version, and the pop-up comes back except in Quietly
+        case .dismiss:  // Remind Me Later: the menu keeps the version, and the pop-up comes back
             self.state.offer = UpdateOffer(version: item.displayVersionString, notes: item.itemDescription ?? "")
-            if self.choice == .quiet {
-                self.state.presented()  // once per version: the user has just seen it
-            } else {
-                self.state.snooze(until: Date().addingTimeInterval(self.choice == .weekly ? UpdateChoice.week : UpdateChoice.day))
-            }
+            self.state.snooze(until: Date().addingTimeInterval(self.choice == .weekly ? UpdateChoice.week : UpdateChoice.day))
         default: return
         }
         save()
@@ -261,32 +263,34 @@ final class UpdateNotice: NSObject, ObservableObject, SPUUpdaterDelegate, SPUSta
 
     private func refresh() {
         guard let sparkle else { return }
-        choice = UpdatePreferences.choice(in: sparkle, defaults: defaults, bundle: bundle)
-        quietPopUp = defaults.bool(forKey: UpdatePreferences.quietPopUpKey)
+        checks = sparkle.automaticallyChecksForUpdates
         automaticInstall = sparkle.automaticallyDownloadsUpdates
-        offeredVersion = choice == .never ? nil : state.offer?.version
+        choice = UpdatePreferences.choice(in: defaults, automaticInstall: automaticInstall)
+        offeredVersion = state.offer?.version
         canCheck = sparkle.canCheckForUpdates
 
         wakeTask?.cancel()
         wakeTask = nil
         guard let offer = state.offer else { hidePanel(); return }
-        if panel != nil, choice != .never, !automaticInstall, choice != .quiet || quietPopUp { return }
+        let popUp = checks ? choice : .never
+        if panel != nil, popUp != .never { return }
         hidePanel()
         guard !sparkle.sessionInProgress else { return }
         let now = Date()
-        switch state.wake(choice: choice, quietPopUp: quietPopUp, automaticInstall: automaticInstall, now: now) {
+        switch state.wake(choice: popUp, now: now) {
         case .hidden: return
         case let .at(date): wait(.seconds(date.timeIntervalSince(now)))
         case .now:
             guard !isBusy(), let screen = NSScreen.main else { wait(.seconds(1)); return }
-            let content = makeUpdateCard(name: name, icon: icon, version: offer.version, count: offer.releases(since: runningVersion).count,
-                                         showWhatsNew: { [weak self] in self?.showWhatsNew() }, snooze: { [weak self] in self?.snooze(for: $0) })
+            let content = makeUpdateCard(name: name, icon: icon, version: offer.version, count: offer.releases(since: runningVersion).count, automaticInstall: automaticInstall,
+                                         showWhatsNew: { [weak self] in self?.showWhatsNew() },
+                                         openReleaseNotes: { [weak self] in self?.openReleaseNotes() }, snooze: { [weak self] in self?.snooze(for: $0) })
             let panel = UpdateNoticePanel(content: content, theme: theme, visibleFrame: screen.visibleFrame,
                                           dismiss: { [weak self] in self?.dismiss() })
             self.panel = panel
             makeWay()
             present(panel)
-            state.presented()
+            state.presented(at: now)
             save()
             AccessibilityNotification.Announcement(content.spoken).post()
         }

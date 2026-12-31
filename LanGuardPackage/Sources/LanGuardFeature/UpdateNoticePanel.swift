@@ -3,18 +3,23 @@ import PadinaDesignSystem
 import SwiftUI
 
 @MainActor
-func makeUpdateCard(name: String, icon: PDIcon?, version: String, count: Int,
-                    showWhatsNew: @escaping () -> Void, snooze: @escaping (TimeInterval) -> Void) -> PDNotice {
+func makeUpdateCard(name: String, icon: PDIcon?, version: String, count: Int, automaticInstall: Bool,
+                    showWhatsNew: @escaping () -> Void, openReleaseNotes: @escaping () -> Void,
+                    snooze: @escaping (TimeInterval) -> Void) -> PDNotice {
     let symbol = "arrow.down.circle"
     var notice = PDNotice(String(localized: "Update ready"), role: .news, symbol: symbol)
     if let icon { notice.kind = PDKind("", icon: icon) }
     notice.headline = String(localized: "\(name) \(version) is ready")
-    if count > 1 { notice.title = String(localized: "\(count) versions newer than yours") }
+    let lines = [count > 1 ? String(localized: "\(count) versions newer than yours") : nil,
+                 automaticInstall ? String(localized: "installs when you quit") : nil].compactMap { $0 }
+    if !lines.isEmpty { notice.title = lines.joined(separator: " · ") }
     notice.behavior = .alwaysOpen
     let whatsNew = String(localized: "What's New…")
     notice.primary = PDNoticeAction(whatsNew, display: .title, prominent: true,
                                    tip: String(localized: "Read the changes and install the update"), run: showWhatsNew)
-    notice.actions = [PDNoticeAction(String(localized: "Later"), display: .title,
+    notice.actions = [PDNoticeAction(String(localized: "All Notes"), display: .title,
+                                     tip: String(localized: "Open the release notes of every version in the browser"), run: openReleaseNotes),
+                      PDNoticeAction(String(localized: "Later"), display: .title,
                                      tip: String(localized: "Remind me later"), menu: [
         PDMenuItem(String(localized: "Tomorrow")) { snooze(UpdateChoice.day) },
         PDMenuItem(String(localized: "In a week")) { snooze(UpdateChoice.week) }

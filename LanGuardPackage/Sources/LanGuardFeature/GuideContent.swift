@@ -77,7 +77,7 @@ enum GuideApp {
                   picture: "Settings, Interfaces: a USB LAN adapter renamed Desk dock, with a pencil next to every adapter.", art: .interfaces, guide: "interfaces"),
         GuidePage(news: "update-choice", introduced: "NEXT",
                   title: "Choose when updates appear",
-                  text: "In Settings › About, choose how often to hear about new versions. Choose Quietly to see updates in Settings and the menu. Drag the pop-up to move it or click Later for a reminder.",
+                  text: "In Settings › About, choose when a pop-up tells you about a new version: when it is out, once a week or never. Settings and the menu always show it. Drag the pop-up to move it or click Later for a reminder.",
                   picture: "The update choices in Settings.", art: .updates),
         GuidePage(news: "fixes", introduced: "1.6.1", updated: "1.8.1", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
@@ -111,9 +111,9 @@ struct GuidePicture: View {
     @ViewBuilder private var picture: some View {
         switch art {
         case .updates:
-            UpdateSettingsRows(choice: .constant(.quiet), quietPopUp: .constant(false),
+            UpdateSettingsRows(checks: .constant(true), choice: .constant(.weekly),
                                automaticInstall: false, version: "2.4.0", canCheck: true,
-                               showWhatsNew: {}, check: {})
+                               showWhatsNew: {}, openReleaseNotes: {}, check: {})
                 .frame(width: 470)
         case .menuBar: menuBar
         case .followCable: followCable

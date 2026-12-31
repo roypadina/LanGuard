@@ -4,6 +4,7 @@ import Sparkle
 @MainActor public enum Updates {
     static let notice = UpdateNotice(
         name: "LanGuard", theme: Theme.look,
+        releaseNotes: URL(string: "https://github.com/roypadina/LanGuard/blob/main/CHANGELOG.md")!,
         isBusy: { GuideWindow.isShowing || GuideApp.isBusy },
         makeWay: { supportCardMakeWay() },
         userCheck: { updater in StatusItemController.shared.closePanel(); updater.checkForUpdates() })
