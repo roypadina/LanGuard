@@ -205,7 +205,9 @@ final class UpdateNotice: NSObject, ObservableObject, SPUUpdaterDelegate, SPUSta
         case .skip: self.state.clear(through: item.displayVersionString)
         case .dismiss:  // Remind Me Later: the menu keeps the version, and the pop-up comes back except in Quietly
             self.state.offer = UpdateOffer(version: item.displayVersionString, notes: item.itemDescription ?? "")
-            if self.choice != .quiet {
+            if self.choice == .quiet {
+                self.state.presented()  // once per version: the user has just seen it
+            } else {
                 self.state.snooze(until: Date().addingTimeInterval(self.choice == .weekly ? UpdateChoice.week : UpdateChoice.day))
             }
         default: return

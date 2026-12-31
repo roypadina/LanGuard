@@ -146,6 +146,9 @@ enum GuideSchedule {
         if store.tourDue { return quietLaunch ? .nothing : .tour }
         let waiting = pendingNews(store, news: news, current: current, changelog: changelog)
         guard !waiting.isEmpty else {
+            // One release without a page: not shown, so not seen. The next one lists both.
+            if let seen = store.newsSeenVersion, let lower = GuideVersion(seen), lower > GuideVersion("0")!,
+               changelog?.sections(newerThan: seen, upTo: current).isEmpty == false { return .nothing }
             if store.newsThrough == nil, store.newsFrom != nil {
                 // Freeze the legacy replay bound before advancing seen through a release with nothing to show.
                 store.newsThrough = store.newsSeenVersion

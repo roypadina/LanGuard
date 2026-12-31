@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 @testable import LanGuardFeature
 
@@ -43,5 +44,48 @@ final class FeedbackDraftTests: XCTestCase {
         back.details = ""
         XCTAssertNil(FeedbackDraft.stored, "cleared by the user")
         XCTAssertEqual(openedForm().title, "")
+    }
+}
+
+@MainActor
+final class PromptPlacementTests: XCTestCase {
+    func testDisplayChangeKeepsDraggedCardReachableAndRemovalUsesTheNewDefault() throws {
+        _ = NSApplication.shared
+        let primary = NSRect(x: -22_000, y: -20_000, width: 1000, height: 800)
+        let external = primary.offsetBy(dx: 1000, dy: 0)
+        var displays = [PopupMove.Display(id: 1, frame: primary, visibleFrame: primary),
+                        PopupMove.Display(id: 2, frame: external, visibleFrame: external)]
+        let move = PopupMove(displays: { displays })
+        let panel = MovablePromptPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
+        panel.isReleasedWhenClosed = false
+        panel.contentView = NSView()
+        defer { panel.stopMoving(); panel.close() }
+
+        let size = NSSize(width: 300, height: 200)
+        panel.place(size: size, insets: .init(), visibleFrame: external, move: move, fallback: { displays.first?.visibleFrame })
+        let start = NSPoint(x: panel.frame.midX, y: panel.frame.midY)
+        let end = NSPoint(x: start.x - 100, y: start.y - 100)
+        for (index, pair) in [(NSEvent.EventType.leftMouseDown, start), (.leftMouseDragged, end), (.leftMouseUp, end)].enumerated() {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(with: pair.0, location: panel.convertPoint(fromScreen: pair.1),
+                modifierFlags: [], timestamp: Double(index), windowNumber: panel.windowNumber, context: nil,
+                eventNumber: index, clickCount: 1, pressure: 1))
+            panel.sendEvent(event)
+        }
+        XCTAssertTrue(move.hasPlacement)
+        XCTAssertEqual(panel.frame.maxY, external.maxY - 100, accuracy: 1)
+
+        let reduced = external.insetBy(dx: 0, dy: 150)
+        displays[1] = .init(id: 2, frame: external, visibleFrame: reduced)
+        NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        XCTAssertEqual(panel.frame.maxY, reduced.maxY, accuracy: 1)
+        XCTAssertTrue(move.hasPlacement)
+
+        displays.removeLast()
+        NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        XCTAssertEqual(panel.frame, NSRect(x: primary.maxX - size.width, y: primary.maxY - size.height,
+                                          width: size.width, height: size.height))
+        XCTAssertFalse(move.hasPlacement)
+        XCTAssertFalse(panel.isVisible)
+        XCTAssertFalse(panel.isKeyWindow)
     }
 }
