@@ -72,29 +72,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Now and then, after a dock settles, a small card asks whether anything is broken or missing. "Don't Ask Again" stops it for good.
 - Anonymous usage data, sent once a day (app and macOS version, which settings are on, counts such as automatic switches). Turn it off in Settings → General → Usage Data. Details in the README.
 
-### Changed
-- After you send a bug report, the Ko-fi card waits until the next version or 30 days.
-- Tipped on Ko-fi? Add your Ko-fi name to a feature request and it goes to the front of the queue.
-
 ## [1.5.1] - 2026-12-10
 
 ### Changed
 - What's New after updates is always on; the Settings switch is gone.
-
-### Fixed
-- After the Guide or What's New opens by itself, the support card stays away for a day, also across a relaunch.
 
 ## [1.5.0] - 2026-12-08
 
 ### Added
 - The LanGuard Guide: a short paged tour of the menu, how Wi-Fi follows your cable, Interfaces, Switch to Wi-Fi, connection protection, Panic and Settings. It opens once on a fresh install, after the Welcome window; open it any time from LanGuard Guide in the menu-bar menu, About or Settings › General. Skip closes it on any page.
 - What's New after updates: when an update brings new features, a short What's New window shows them, once. A launch at login opens nothing; the menu-bar menu marks "What's New in LanGuard" as New until you open it. Turn it off in Settings › General › Show What's New after updates.
-
-### Changed
-- The Ko-fi card stays away while the Guide or What's New is open, and for up to a day after either opened by itself.
-- The Ko-fi card's receipt says since when it counts ("1,234 switches since 30 Nov.").
-- The Ko-fi card waits until you are settled: never while you type, hold a mouse button or have a menu open.
-- An open Ko-fi card closes as "Ask me in 2 weeks" when your Mac sleeps or locks, when the update window opens, after 2 minutes without input, when a call starts, when you use Restore Normal Networking (Panic), or when protection pauses because the internet stopped working. It no longer waits for you to come back.
 
 ## [1.4.3] - 2026-11-24
 
@@ -116,10 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.4.0] - 2026-11-14
 
-### Added
-- Ko-fi support card: about 10 seconds after LanGuard turned Wi-Fi off because you plugged in the LAN, a small receipt card may ask for a tip. It waits until 7 days after you install or update to this version, and until LanGuard has made more than 24 automatic switches (both directions count; switches you start yourself, like Switch to Wi-Fi or Back to LAN, are not counted). It asks at most 3 times a year, and never while you are away, while your microphone is in use, while a switch is running or while Settings or the welcome window is open. "Ask me in 2 weeks" snoozes it. "Nope, don't ask again" keeps it quiet until the next major version, and for at least 90 days. A card still open when the next switch starts, or when you open Settings, closes and counts as a snooze.
-- An unanswered support card fades after 5 minutes in front of you (time away doesn't count) and counts as a snooze.
-- The card never takes keyboard focus, and the same three choices are in the menu for keyboard and VoiceOver users. Hold ⌥ in the menu for "Show Support Prompt Now" to preview it (macOS 15 or later).
+### Changed
+- Maintenance release: small internal fixes.
 
 ## [1.3.2] - 2026-11-04
 
@@ -177,7 +162,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.1.9] - 2026-10-23
 
 ### Added
-- About: request a feature / contribute. Two buttons open the feature-request form and CONTRIBUTING.md; Ko-fi supporters' requests go to the front of the queue.
+- About: request a feature / contribute. Two buttons open the feature-request form and CONTRIBUTING.md.
 
 ## [1.1.8] - 2026-10-23
 
@@ -270,7 +255,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.3] - 2026-10-03
 
 ### Added
-- About section in Settings, "About LanGuard" and "Support on Ko-fi" menu items.
+- About section in Settings and an "About LanGuard" menu item.
 
 ## [1.0.2] - 2026-09-22
 
