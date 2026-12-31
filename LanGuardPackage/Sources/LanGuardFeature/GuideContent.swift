@@ -75,7 +75,7 @@ enum GuideApp {
                   title: "Give your adapters your own names",
                   text: "In Settings › Interfaces, click the pencil next to an adapter and type a name. LanGuard uses it in Settings and the Wi-Fi off banner; the name in System Settings › Network stays as it is. Reset to macOS Name undoes it.",
                   picture: "Settings, Interfaces: a USB LAN adapter renamed Desk dock, with a pencil next to every adapter.", art: .interfaces, guide: "interfaces"),
-        GuidePage(news: "update-choice", introduced: "NEXT",
+        GuidePage(news: "update-choice", introduced: "1.9.0",
                   title: "Choose when updates appear",
                   text: "In Settings › About, choose when a pop-up tells you about a new version: when it is out, once a week or never. Settings and the menu always show it. Drag the pop-up to move it or click Later for a reminder.",
                   picture: "The update choices in Settings.", art: .updates),
