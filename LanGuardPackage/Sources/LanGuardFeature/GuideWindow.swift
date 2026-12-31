@@ -1,4 +1,4 @@
-// GuideKit 1.1.5 — vendored from finalize-app-release/references/guide-kit. Do not edit here.
+// GuideKit 1.2.0 — vendored from finalize-app-release/references/guide-kit. Do not edit here.
 // The guide + What's New window and launcher (AppKit + SwiftUI). Identical in every app: names only the kit's own
 // types, the shared look and the app's `GuideApp`, `GuideArt` and `GuidePicture` (GuideContent.swift). No app code here.
 import OSLog
@@ -23,14 +23,18 @@ struct GuidePage: Identifiable, Equatable, GuideStamped {
 
     init(tour id: String, introduced: String, updated: String? = nil, changed: String? = nil,
          title: String, text: String, picture: String, art: GuideArt) {
-        (list, self.id, self.introduced, self.updated, self.changed) = (.tour, id, introduced, updated, changed)
-        (self.title, self.text, self.picture, self.art, guide) = (title, text, picture, art, nil)
+        (list, self.id, self.introduced, self.updated, self.changed) = (.tour, id, introduced, updated, changed.map(Self.pageText))
+        (self.title, self.text, self.picture, self.art, guide) = (Self.pageText(title), Self.pageText(text), Self.pageText(picture), art, nil)
     }
 
     init(news id: String, introduced: String, updated: String? = nil, changed: String? = nil,
          title: String, text: String, picture: String, art: GuideArt, guide: String? = nil) {
-        (list, self.id, self.introduced, self.updated, self.changed) = (.news, id, introduced, updated, changed)
-        (self.title, self.text, self.picture, self.art, self.guide) = (title, text, picture, art, guide)
+        (list, self.id, self.introduced, self.updated, self.changed) = (.news, id, introduced, updated, changed.map(Self.pageText))
+        (self.title, self.text, self.picture, self.art, self.guide) = (Self.pageText(title), Self.pageText(text), Self.pageText(picture), art, guide)
+    }
+
+    private static func pageText(_ text: String) -> String {
+        Bundle.main.localizedString(forKey: text, value: text, table: nil)
     }
 }
 
@@ -48,18 +52,26 @@ final class GuideModel: ObservableObject {
     let pages: [GuidePage]
     let labels: [GuidePageLabel]
     let isNews: Bool
+    let summary: GuideSummary?
 
-    init(pages: [GuidePage], labels: [GuidePageLabel]? = nil, isNews: Bool = false) {
+    init(pages: [GuidePage], labels: [GuidePageLabel]? = nil, isNews: Bool = false, summary: GuideSummary? = nil) {
         self.pages = pages
+        self.summary = summary
         self.labels = labels ?? pages.map { _ in GuidePageLabel() }
         self.isNews = isNews
     }
 
-    var isLast: Bool { page == pages.count - 1 }
+    private var summaryCount: Int { summary == nil ? 0 : 1 }
+    var count: Int { pages.count + summaryCount }
+    var isLast: Bool { page == count - 1 }
+    func pictureIndex(at index: Int) -> Int? { index < summaryCount ? nil : index - summaryCount }
+    func title(at index: Int) -> String {
+        pictureIndex(at: index).map { pages[$0].title } ?? summary?.title ?? ""
+    }
     func next() { go(to: page + 1) }
     func back() { go(to: page - 1) }
     func go(to index: Int) {
-        let target = min(max(index, 0), pages.count - 1)
+        let target = min(max(index, 0), max(0, count - 1))
         forward = target >= page
         page = target
     }
@@ -75,39 +87,43 @@ final class GuideWindow: NSWindow {
     static func showTour(at id: String? = nil) {
         let store = GuideLauncher.store
         let labels = GuideApp.tour.map { GuidePageLabel(badge: GuideSchedule.tourCapsule($0, tourSeen: store.tourSeenVersion)) }
-        show(GuideApp.tour, labels: labels, page: GuideApp.tour.firstIndex { $0.id == id } ?? 0, title: "\(GuideApp.name) Guide") {
-            GuideSchedule.closedTour(store, current: GuideApp.version)
+        let consumeNews = GuideLauncher.autoOpening
+        show(GuideApp.tour, labels: labels, page: GuideApp.tour.firstIndex { $0.id == id } ?? 0, title: String(localized: "\(GuideApp.name) Guide")) {
+            GuideSchedule.closedTour(store, current: GuideApp.version, consumeNews: consumeNews)
         }
     }
 
     /// Help › What's New in <App>: what is pending, else the last batch, else the newest pages.
     static func showNews() {
-        let batch = GuideSchedule.manual(GuideLauncher.store, news: GuideApp.news, current: GuideApp.version)
-        showNews(batch.pages, from: batch.from)
+        showNews(GuideLauncher.manualBatch)
     }
 
     /// ⌥ status menu: every news page, unreleased ones too (development and review). Marks nothing.
     static func showAllNews() {
-        showNews(GuideApp.news, from: "0", marks: false)
+        showNews(GuideBatch(pages: GuideApp.news, from: "0", through: GuideApp.version), marks: false)
     }
 
-    static func showNews(_ pages: [GuidePage], from: String, marks: Bool = true) {
-        guard !pages.isEmpty else { return }
-        let labels = pages.map { page in
-            let badge = GuideSchedule.badge(page, seen: from)
+    private static func showNews(_ batch: GuideBatch<GuidePage>, marks: Bool) {
+        guard !batch.isEmpty else { return }
+        let labels = batch.pages.map { page in
+            let badge = GuideSchedule.badge(page, seen: batch.from)
             if case .updated = badge { return GuidePageLabel(badge: badge.text, changed: page.changed) }
             return GuidePageLabel(badge: badge.text)
         }
-        show(pages, labels: labels, isNews: true, title: "What's New in \(GuideApp.name)") {
-            if marks { GuideSchedule.closedNews(GuideLauncher.store, from: from, current: GuideApp.version) }
+        show(batch.pages, labels: labels, isNews: true, summary: batch.summary, title: String(localized: "What's New in \(GuideApp.name)")) {
+            if marks { GuideSchedule.closedNews(GuideLauncher.store, batch: batch) }
         }
+    }
+
+    static func showNews(_ batch: GuideBatch<GuidePage>) {
+        showNews(batch, marks: true)
     }
 
     /// Replaces a guide already open. `onUserClose`: Done, Skip, ✕, ⌘W, Esc or Show in Guide; never a close at quit.
     static func show(_ pages: [GuidePage], labels: [GuidePageLabel]? = nil, isNews: Bool = false, page: Int = 0,
-                     title: String, onUserClose: @escaping () -> Void = {}) {
+                     summary: GuideSummary? = nil, title: String, onUserClose: @escaping () -> Void = {}) {
         let old = shown
-        let w = make(pages: pages, labels: labels, isNews: isNews, page: page, title: title)
+        let w = make(pages: pages, labels: labels, isNews: isNews, page: page, summary: summary, title: title)
         // For the app's usage counts (UsageData listens, if the app has it): only opens the user asked for.
         if !GuideLauncher.autoOpening { NotificationCenter.default.post(name: .init("GuideKit.userOpened"), object: nil, userInfo: ["news": isNews]) }
         shown = w
@@ -127,16 +143,16 @@ final class GuideWindow: NSWindow {
     }
 
     static func make(pages: [GuidePage], labels: [GuidePageLabel]? = nil, isNews: Bool = false, page: Int = 0,
-                     title: String? = nil) -> GuideWindow {
+                     summary: GuideSummary? = nil, title: String? = nil) -> GuideWindow {
         let w = GuideWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        w.model = GuideModel(pages: pages, labels: labels, isNews: isNews)
+        w.model = GuideModel(pages: pages, labels: labels, isNews: isNews, summary: summary)
         w.model.page = page
         w.contentViewController = NSHostingController(rootView: GuideView(model: w.model, close: { [weak w] in w?.closeByUser() },
                                                                           showInGuide: { [weak w] id in
                                                                               w?.closedByUser = true  // seen; showTour closes it
                                                                               showTour(at: id)
                                                                           }))
-        w.title = title ?? "\(GuideApp.name) Guide"  // not a default argument: those run outside the main actor
+        w.title = title ?? String(localized: "\(GuideApp.name) Guide")  // not a default argument: those run outside the main actor
         w.isReleasedWhenClosed = false
         w.isRestorable = false  // never comes back by itself after a relaunch
         w.titlebarAppearsTransparent = true  // the title bar takes the window's colour
@@ -162,7 +178,10 @@ final class GuideWindow: NSWindow {
         switch event.keyCode {
         case 123: model.back()
         case 124: model.next()
-        default: super.keyDown(with: event)
+        default:
+            if model.pictureIndex(at: model.page) == nil,
+               GuideSummaryScroller.find(in: contentView)?.scroll(with: event) == true { return }
+            super.keyDown(with: event)
         }
     }
 
@@ -186,6 +205,11 @@ enum GuideLauncher {
     static func quietForSupport(now: Date = Date()) -> Bool {
         store.autoOpenedAt.map { abs(now.timeIntervalSince($0)) < 86_400 } ?? false  // abs: a clock set back can't stretch it
     }
+    private static let changelog: Changelog? = {
+        guard let url = Bundle.main.url(forResource: "CHANGELOG", withExtension: "md"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        return Changelog(text)
+    }()
     private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "GuideKit", category: "guide")
 
     /// The system started this launch as a login item (the launch Apple event says so). Read it while the app finishes
@@ -200,19 +224,23 @@ enum GuideLauncher {
     static func start(existingInstall: Bool, quietLaunch: Bool) {
         log.notice("start: quietLaunch=\(quietLaunch, privacy: .public) version=\(GuideApp.version, privacy: .public)")
         open(GuideSchedule.plan(store, news: GuideApp.news, current: GuideApp.version,
-                                existingInstall: existingInstall, quietLaunch: quietLaunch))
+                                existingInstall: existingInstall, quietLaunch: quietLaunch, changelog: changelog))
     }
 
     /// The user opened the running app again (Finder, Raycast): opens what a quiet launch held back, once per launch.
     static func userOpenedApp() {
         guard !openedThisLaunch, !GuideWindow.isShowing else { return }
-        open(GuideSchedule.plan(store, news: GuideApp.news, current: GuideApp.version, existingInstall: false, quietLaunch: false))
+        open(GuideSchedule.plan(store, news: GuideApp.news, current: GuideApp.version, existingInstall: false, quietLaunch: false, changelog: changelog))
     }
 
-    /// Whether Help and the status menu list What's New: once a released news page exists.
-    static var hasNews: Bool { GuideApp.news.contains(where: \.isReleased) }
-    /// The menus' "New" badge.
-    static var hasPendingNews: Bool { !GuideSchedule.pendingNews(store, news: GuideApp.news, current: GuideApp.version).isEmpty }
+    static var manualBatch: GuideBatch<GuidePage> {
+        GuideSchedule.manual(store, news: GuideApp.news, current: GuideApp.version, changelog: changelog)
+    }
+
+    static var hasNews: Bool { !manualBatch.isEmpty }
+    static var hasPendingNews: Bool {
+        !GuideSchedule.pendingNews(store, news: GuideApp.news, current: GuideApp.version, changelog: changelog).isEmpty
+    }
 
     private static func open(_ plan: GuidePlan<GuidePage>) {
         guard plan != .nothing else { return }
@@ -221,12 +249,12 @@ enum GuideLauncher {
             try? await Task.sleep(for: .seconds(3))  // Sparkle's own first prompt comes first
             while isBlocked { try? await Task.sleep(for: .seconds(1)) }
             // Planned again: the user may have opened and closed the guide from a menu meanwhile.
-            let now = GuideSchedule.plan(store, news: GuideApp.news, current: GuideApp.version, existingInstall: false, quietLaunch: false)
+            let now = GuideSchedule.plan(store, news: GuideApp.news, current: GuideApp.version, existingInstall: false, quietLaunch: false, changelog: changelog)
             autoOpening = true
             defer { autoOpening = false }
             switch now {
             case .tour: GuideWindow.showTour(); openedAt = Date()
-            case let .news(pages, from): GuideWindow.showNews(pages, from: from); openedAt = Date()
+            case let .news(batch): GuideWindow.showNews(batch); openedAt = Date()
             case .nothing: break
             }
         }
@@ -256,7 +284,44 @@ struct GuideView: View {
     }
 
     var body: some View {
-        let page = model.pages[model.page], label = model.labels[model.page]
+        VStack(spacing: 0) {
+            if let index = model.pictureIndex(at: model.page), model.pages.indices.contains(index) {
+                picturePage(model.pages[index], label: model.labels[index])
+            } else if let summary = model.summary {
+                GuideSummaryView(summary: summary)
+                    .transition(turn)
+            }
+            ZStack {
+                if model.count > 1 { dots.tint(GuideApp.theme.accent) }
+                HStack(spacing: 8) {
+                    Button("Skip", action: close)
+                        .keyboardShortcut(.cancelAction)
+                        .help("Close (Esc); the \(GuideApp.name) Guide stays in the app's menus")
+                    Spacer()
+                    if model.count > 1 {
+                        Button("Back") { model.back() }
+                            .disabled(model.page == 0)
+                            .help("Previous page (←)")
+                    }
+                    Button { model.isLast ? close() : model.next() } label: {
+                        // A pale accent (dark mode) needs dark words; an inactive window draws the button plain.
+                        Text(model.isLast ? "Done" : "Next")
+                            .foregroundStyle(activeState == .inactive ? AnyShapeStyle(.primary) : AnyShapeStyle(GuideApp.theme.onAccent))
+                    }
+                        .keyboardShortcut(.defaultAction)
+                        .tint(GuideApp.theme.accent)
+                        .help(model.isLast ? "Close (Return)" : "Next page (→ or Return)")
+                }
+            }
+            .padding(24)
+        }
+        .frame(width: 560, height: 520)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.32), value: model.page)
+        .onAppear { announce(model.page) }
+        .onChange(of: model.page) { _, p in announce(p) }
+    }
+
+    private func picturePage(_ page: GuidePage, label: GuidePageLabel) -> some View {
         VStack(spacing: 0) {
             ZStack {
                 GuidePicture(art: page.art)
@@ -280,39 +345,18 @@ struct GuideView: View {
             .clipped()
             .padding(.horizontal, 24)
             .padding(.top, 20)
-            ZStack {
-                if model.pages.count > 1 { dots.tint(GuideApp.theme.accent) }
-                HStack(spacing: 8) {
-                    Button("Skip", action: close)
-                        .keyboardShortcut(.cancelAction)
-                        .help("Close (Esc); the \(GuideApp.name) Guide stays in the app's menus")
-                    Spacer()
-                    if model.pages.count > 1 {
-                        Button("Back") { model.back() }
-                            .disabled(model.page == 0)
-                            .help("Previous page (←)")
-                    }
-                    Button { model.isLast ? close() : model.next() } label: {
-                        // A pale accent (dark mode) needs dark words; an inactive window draws the button plain.
-                        Text(model.isLast ? "Done" : "Next")
-                            .foregroundStyle(activeState == .inactive ? AnyShapeStyle(.primary) : AnyShapeStyle(GuideApp.theme.onAccent))
-                    }
-                        .keyboardShortcut(.defaultAction)
-                        .tint(GuideApp.theme.accent)
-                        .help(model.isLast ? "Close (Return)" : "Next page (→ or Return)")
-                }
-            }
-            .padding(24)
         }
-        .frame(width: 560, height: 520)
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.32), value: model.page)
-        .onAppear { announce(model.page) }
-        .onChange(of: model.page) { _, p in announce(p) }
     }
 
     private func announce(_ p: Int) {
-        let badge = model.labels[p].badge.map { " \($0)." } ?? ""
-        AccessibilityNotification.Announcement("Page \(p + 1) of \(model.pages.count): \(model.pages[p].title).\(badge)").post()
+        guard p < model.count else { return }
+        let title = model.title(at: p)
+        let announcement = if let index = model.pictureIndex(at: p), let badge = model.labels[index].badge {
+            String(localized: "Page \(p + 1) of \(model.count): \(title). \(badge).")
+        } else {
+            String(localized: "Page \(p + 1) of \(model.count): \(title).")
+        }
+        AccessibilityNotification.Announcement(announcement).post()
     }
 
     /// An inset well under the picture: the shared look's backdrop with a soft inner shadow and a hairline edge.
@@ -327,7 +371,7 @@ struct GuideView: View {
     /// page that is new since the user last closed the tour has a ringed dot.
     private var dots: some View {
         HStack(spacing: 6) {
-            ForEach(model.pages.indices, id: \.self) { i in
+            ForEach(0..<model.count, id: \.self) { i in
                 let current = i == model.page, marked = !model.isNews && model.labels[i].badge != nil
                 Button { model.go(to: i) } label: {
                     Capsule()
@@ -338,11 +382,128 @@ struct GuideView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Go to page \(i + 1): \(model.pages[i].title)")
-                .accessibilityLabel("Page \(i + 1) of \(model.pages.count)")
+                .help("Go to page \(i + 1): \(model.title(at: i))")
+                .accessibilityLabel("Page \(i + 1) of \(model.count)")
                 .accessibilityAddTraits(current ? .isSelected : [])
             }
         }
+    }
+}
+
+struct GuideSummaryView: View {
+    let summary: GuideSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(summary.title)
+                .font(.title.bold())
+                .foregroundStyle(GuideApp.theme.ink)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 24)
+            GeometryReader { geometry in
+                GuideSummaryScroll {
+                    VStack(alignment: .leading, spacing: 16) {
+                        ForEach(summary.sections, id: \.version) { section in
+                            if section != summary.sections.first { Divider() }
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(section.heading)
+                                    .font(.headline)
+                                    .foregroundStyle(GuideApp.theme.ink)
+                                    .accessibilityAddTraits(.isHeader)
+                                ForEach(Array(section.body.components(separatedBy: "\n").enumerated()), id: \.offset) { _, line in
+                                    changeLine(line)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 4)
+                    .frame(width: max(0, geometry.size.width))
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.top, 24)
+    }
+
+    @ViewBuilder
+    private func changeLine(_ line: String) -> some View {
+        if line.hasPrefix("### ") {
+            Text(line.dropFirst(4))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(GuideApp.theme.ink)
+                .accessibilityAddTraits(.isHeader)
+        } else if !line.isEmpty {
+            let words = line.hasPrefix("- ") ? "• " + line.dropFirst(2) : line
+            let text = try? AttributedString(markdown: words, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
+            Text(text ?? AttributedString(words))
+                .font(.body)
+                .foregroundStyle(GuideApp.theme.secondaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+private struct GuideSummaryScroll<Content: View>: NSViewRepresentable {
+    @Environment(\.colorScheme) private var scheme
+    @ViewBuilder let content: () -> Content
+
+    func makeNSView(context: Context) -> GuideSummaryScroller {
+        let scroll = GuideSummaryScroller()
+        scroll.documentView = NSHostingView(rootView: hostedContent)
+        return scroll
+    }
+
+    func updateNSView(_ scroll: GuideSummaryScroller, context: Context) {
+        guard let host = scroll.documentView as? NSHostingView<AnyView> else { return }
+        host.rootView = hostedContent
+        host.setFrameSize(host.fittingSize)
+    }
+
+    private var hostedContent: AnyView { AnyView(content().environment(\.colorScheme, scheme)) }
+}
+
+private final class GuideSummaryScroller: NSScrollView {
+    init() {
+        super.init(frame: .zero)
+        drawsBackground = false
+        hasVerticalScroller = true
+        scrollerStyle = .overlay
+        setAccessibilityLabel(String(localized: "Version history"))
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override var acceptsFirstResponder: Bool { true }
+
+    override func keyDown(with event: NSEvent) {
+        if !scroll(with: event) { super.keyDown(with: event) }
+    }
+
+    func scroll(with event: NSEvent) -> Bool {
+        guard let documentView else { return false }
+        let direction: CGFloat = documentView.isFlipped ? 1 : -1
+        let page = max(24, contentView.bounds.height - 24)
+        let distance: CGFloat
+        switch event.keyCode {
+        case 125: distance = 24
+        case 126: distance = -24
+        case 121: distance = page
+        case 116: distance = -page
+        case 119: distance = documentView.bounds.height
+        case 115: distance = -documentView.bounds.height
+        default: return false
+        }
+        let target = contentView.constrainBoundsRect(contentView.bounds.offsetBy(dx: 0, dy: direction * distance))
+        contentView.scroll(to: target.origin)
+        reflectScrolledClipView(contentView)
+        return true
+    }
+
+    static func find(in view: NSView?) -> GuideSummaryScroller? {
+        guard let view else { return nil }
+        return (view as? GuideSummaryScroller) ?? view.subviews.lazy.compactMap { find(in: $0) }.first
     }
 }
 

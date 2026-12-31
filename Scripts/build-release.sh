@@ -46,8 +46,8 @@ if [ "$("$SPARKLE/generate_keys" -p 2>/dev/null)" = "$(/usr/libexec/PlistBuddy -
   VER=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")
   D=$(mktemp -d)
   cp build/LanGuard.zip "$D/"
-  # This version's CHANGELOG section becomes the update prompt's release notes.
-  awk -v v="## [$VER]" 'index($0, v) == 1 {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > "$D/LanGuard.md"
+  # Include the offered release and its history so the app can show every change since the installed version.
+  awk -v v="## [$VER]" 'index($0, v) == 1 {f=1} /^\[[^]]+\]:/ {next} f' CHANGELOG.md > "$D/LanGuard.md"
   rm -f build/appcast.xml  # generate_appcast merges into an existing file
   "$SPARKLE/generate_appcast" --embed-release-notes \
     --download-url-prefix "https://github.com/roypadina/LanGuard/releases/download/v$VER/" \

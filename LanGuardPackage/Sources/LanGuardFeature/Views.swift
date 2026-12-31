@@ -5,10 +5,6 @@ import SwiftUI
 // MARK: - About
 
 public enum AboutInfo {
-    /// Set by the app target, which owns the Sparkle updater; nil hides the About buttons.
-    public static var checkForUpdates: (() -> Void)?
-    /// Menu title for the update item ("Install Update X.Y.Z…" once one is found); read each time the menu renders.
-    public static var updateMenuTitle: (() -> String)?
     static let koFi = URL(string: "https://ko-fi.com/roypadina")!
     static let github = URL(string: "https://github.com/roypadina/LanGuard")!
     static let issues = URL(string: "https://github.com/roypadina/LanGuard/issues")!
@@ -49,9 +45,8 @@ struct AboutView: View {
                     .font(.callout)
                     .foregroundStyle(Theme.look.secondaryInk)
                 HStack {
-                    if let check = AboutInfo.checkForUpdates {
-                        Button("Check for Updates…") { check() }.pdButton(tip: "Look for a newer version")
-                    }
+                    Button("Check for Updates…") { Updates.notice.checkForUpdates() }
+                        .pdButton(tip: "Look for a newer version")
                     Button("LanGuard Guide") { GuideWindow.showTour() }
                         .pdButton(tip: "A short tour of what LanGuard does")
                 }
@@ -369,11 +364,7 @@ struct ConfigView: View {
                         .pdButton(small: true, tip: "Show the welcome window again")
                 }
             }
-            if let check = AboutInfo.checkForUpdates {
-                PDBlock {
-                    Button("Check for Updates…") { check() }.pdButton(small: true, tip: "Look for a newer version")
-                }
-            }
+            UpdateSettingsGroup(notice: Updates.notice)
             PDBlock {
                 Button("Support on Ko-fi ☕") { NSWorkspace.shared.open(AboutInfo.koFi) }
                     .pdButton(.filled, small: true, tip: "Open Ko-fi in the browser")

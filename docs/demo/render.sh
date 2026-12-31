@@ -11,10 +11,11 @@ BUILD="${BUILD:-${TMPDIR:-/tmp}/languard-demo}"                                 
 mkdir -p "$BUILD"
 # The shared look at the version Package.resolved pins, then the app's own sources.
 PKG="$APP/LanGuardPackage"
-swift package --package-path "$PKG" resolve
+swift package --package-path "$PKG" --scratch-path "$BUILD/swift" resolve
 [ -f "$BUILD/libPadinaDesignSystem.a" ] && [ "$BUILD/libPadinaDesignSystem.a" -nt "$PKG/Package.resolved" ] ||
-  "$PKG/.build/checkouts/PadinaDesignSystem/Scripts/build-module.sh" "$BUILD"
-perl -e 'alarm shift; exec @ARGV' 600 swiftc -swift-version 5 -parse-as-library -O -I "$BUILD" -L "$BUILD" -lPadinaDesignSystem -o "$BUILD/demo" \
+  "$BUILD/swift/checkouts/PadinaDesignSystem/Scripts/build-module.sh" "$BUILD"
+SPARKLE="$BUILD/swift/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64"
+perl -e 'alarm shift; exec @ARGV' 600 swiftc -swift-version 5 -parse-as-library -O -I "$BUILD" -F "$SPARKLE" -framework Sparkle -Xlinker -rpath -Xlinker "$SPARKLE" -L "$BUILD" -lPadinaDesignSystem -o "$BUILD/demo" \
   "$KIT/DemoKit.swift" "$HERE/stubs.swift" "$HERE/scene.swift" "$PKG"/Sources/LanGuardFeature/*.swift
 rm -rf "$BUILD/frames"
 LANGUARD_ICON="$APP/LanGuard/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" \

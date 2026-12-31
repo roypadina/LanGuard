@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		8B90D1482DEDD44A00FBD189 /* LanGuardFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 8B90D1472DEDD44A00FBD189 /* LanGuardFeature */; };
 		A2AD41D309006781388722BB /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = C5D485AC39CD294C4EADA2D1 /* Sparkle */; };
+		56FB004318614964A89469C7 /* CHANGELOG.md in Resources */ = {isa = PBXBuildFile; fileRef = F7F9EAAEDA8E4CC0B7BD9165 /* CHANGELOG.md */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -24,6 +25,7 @@
 /* Begin PBXFileReference section */
 		8BC2655C2DEDD3F400F279A4 /* LanGuard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LanGuard.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8BC265742DEDD3F500F279A4 /* LanGuard.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LanGuard.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F7F9EAAEDA8E4CC0B7BD9165 /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -92,6 +94,7 @@
 			isa = PBXGroup;
 			children = (
 				8B90D1BC2DEE373300FBD189 /* Config */,
+				F7F9EAAEDA8E4CC0B7BD9165 /* CHANGELOG.md */,
 				8BC2655E2DEDD3F400F279A4 /* LanGuard */,
 				8BC265772DEDD3F500F279A4 /* LanGuardUITests */,
 				8B90D1462DEDD44A00FBD189 /* Frameworks */,
@@ -207,6 +210,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				56FB004318614964A89469C7 /* CHANGELOG.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

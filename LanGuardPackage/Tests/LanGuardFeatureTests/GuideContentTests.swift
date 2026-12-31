@@ -79,8 +79,8 @@ final class GuideContentTests: XCTestCase {
         let page = GuidePage(news: "dry-run", introduced: "0.1.1", title: "Try it", text: "Made up.", picture: "A picture.",
                              art: GuideArt.allCases[0], guide: GuideApp.tour[0].id)
         XCTAssertEqual(GuideSchedule.plan(s, news: [page], current: "0.1.1", existingInstall: false, quietLaunch: false),
-                       .news([page], from: "0.1.0"))
-        XCTAssertEqual(GuideSchedule.pendingNews(s, news: [page], current: "0.1.1"), [page])  // menu badge on
+                       .news(GuideBatch(pages: [page], from: "0.1.0", through: "0.1.1")))
+        XCTAssertEqual(GuideSchedule.pendingNews(s, news: [page], current: "0.1.1").pages, [page])  // menu badge on
         XCTAssertEqual(GuideSchedule.badge(page, seen: "0.1.0").text, "New in 0.1.1")
     }
 }

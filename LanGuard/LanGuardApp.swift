@@ -11,9 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             || UserDefaults.standard.bool(forKey: "didShowWelcome")
         StatusItemController.shared.start()
         AppModel.shared.start()
-        AboutInfo.updateMenuTitle = { Updates.menuTitle }
-        AboutInfo.checkForUpdates = Updates.check  // Sparkle lives in the app target, the About views in the package
-        _ = Updates.controller  // starts the daily update check
+        if !isTest { Updates.start() }
         guard !isTest else { return }  // never in the UI-test pipeline
         // First launch only (MBX-18).
         if !UserDefaults.standard.bool(forKey: "didShowWelcome") {

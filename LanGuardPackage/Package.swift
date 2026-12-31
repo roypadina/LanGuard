@@ -15,12 +15,13 @@ let package = Package(
         ),
     ],
     dependencies: [
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.1"),
         .package(url: "https://github.com/roypadina/PadinaDesignSystem", exact: "0.1.9"),  // the shared look: a new version may change it
     ],
     targets: [
         .target(
             name: "LanGuardFeature",
-            dependencies: ["PadinaDesignSystem"],
+            dependencies: ["PadinaDesignSystem", .product(name: "Sparkle", package: "Sparkle")],
             resources: [
                 .copy("Resources/languard-net.sh"),
                 .copy("Resources/com.roypadina.languard-net.plist"),

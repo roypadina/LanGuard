@@ -124,8 +124,7 @@ brew install --cask roypadina/tap/languard
 
 ### Updating
 
-LanGuard checks for a new version once a day and asks before installing it (**Check for Updates…** in the About window or
-Settings → About checks now). An in-app update needs no `xattr` step. Homebrew users can also run
+In **Settings → About → Updates**, choose **Right away**, **Once a week**, **Quietly** or **Never check**. Quietly keeps the offer in Settings and the menu. Use **Check for Updates…** to check now. An in-app update needs no `xattr` step. Homebrew users can also run
 `brew upgrade --cask languard`.
 
 ### Build from source
@@ -242,7 +241,7 @@ Fair question — it toggles your network and launches at login. Here's the hone
 - how long ago LanGuard was installed, in ranges (0, 1, 2–7, 8–30, 31–90, 91+ days);
 - which of my other apps are installed on this Mac: only their names, checked against a fixed list of my apps (for example MeetAlert or PullPing);
 - which settings are on: booleans, choices and count ranges (0, 1–2, 3–5, 6–10, 11+), such as auto-toggle on/off, the menu-bar icon style, whether connection protection and its helper are on, how many networks and adapters you use, how many adapters you renamed in LanGuard (never the names) and how many networks you turned protection off for ([the full list](LanGuardPackage/Sources/LanGuardFeature/FeedbackPrompt.swift), `usageSettings()`);
-- how LanGuard was installed (Homebrew, downloaded into Applications, or elsewhere; found from Homebrew's folder names and links, no file is read) and Sparkle's update settings (automatic checks on or off, automatic install on/off, whether you skipped a version);
+- how LanGuard was installed (Homebrew, downloaded into Applications, or elsewhere; found from Homebrew's folder names and links, no file is read) and Sparkle's update settings (update choice, automatic install on/off, whether you skipped a version);
 - counts since the last report: launches, launches after a run that did not quit normally (a crash, force quit or power loss), Settings, the Guide and What's New opened by you, automatic Wi-Fi switches each way, Switch to Wi-Fi, safe-to-unplug, Back to LAN and Panic uses, and how the feedback and Ko-fi cards were answered.
 
 The complete list of fields is one function: `UsageData.report` in [UsageData.swift](LanGuardPackage/Sources/LanGuardFeature/UsageData.swift). The report goes through a small relay I run on Cloudflare, which keeps a copy and forwards it to [TelemetryDeck](https://telemetrydeck.com) (EU-hosted, built for privacy). Neither stores your IP address. The first report waits at least 24 hours after you install or update to a version that has the switch.

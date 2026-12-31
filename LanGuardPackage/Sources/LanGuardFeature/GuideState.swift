@@ -1,31 +1,6 @@
-// GuideKit 1.1.4 — vendored from finalize-app-release/references/guide-kit. Do not edit here.
+// GuideKit 1.2.0 — vendored from finalize-app-release/references/guide-kit. Do not edit here.
 // The guide + What's New version logic, pure Foundation. Identical in every app; no app code here.
 import Foundation
-
-/// A marketing version as numbers: "v1.2" == "1.2.0" == "1.2.0-beta.1" (a pre-release counts as its release).
-/// "NEXT", "" or anything without a leading number does not parse: that page is unreleased.
-struct GuideVersion: Comparable, Sendable {
-    let parts: [Int]
-
-    init?(_ text: String) {
-        var t = Substring(text.trimmingCharacters(in: .whitespaces))
-        if t.first == "v" || t.first == "V" { t = t.dropFirst() }
-        if let cut = t.firstIndex(where: { $0 == "-" || $0 == "+" }) { t = t[..<cut] }
-        let numbers = t.split(separator: ".", omittingEmptySubsequences: false).map { Int($0) }
-        guard !numbers.isEmpty, numbers.allSatisfy({ $0 != nil }) else { return nil }
-        parts = numbers.compactMap { $0 }
-    }
-
-    private func padded(_ count: Int) -> [Int] { parts + Array(repeating: 0, count: max(0, count - parts.count)) }
-    static func == (a: Self, b: Self) -> Bool {
-        let n = max(a.parts.count, b.parts.count)
-        return a.padded(n) == b.padded(n)
-    }
-    static func < (a: Self, b: Self) -> Bool {
-        let n = max(a.parts.count, b.parts.count)
-        return a.padded(n).lexicographicallyPrecedes(b.padded(n))
-    }
-}
 
 /// A page's version stamps: `introduced`, and `updated` once what it says changed. Its stamp is `updated ?? introduced`.
 protocol GuideStamped {
@@ -44,8 +19,8 @@ enum GuideBadge: Equatable, Sendable {
     case new(String), updated(String)
     var text: String {
         switch self {
-        case let .new(v): "New in \(v)"
-        case let .updated(v): "Updated in \(v)"
+        case let .new(v): String(localized: "New in \(v)")
+        case let .updated(v): String(localized: "Updated in \(v)")
         }
     }
     var version: String {
@@ -55,7 +30,7 @@ enum GuideBadge: Equatable, Sendable {
     }
 }
 
-/// The kit's five UserDefaults keys: presentation state, not user data. The suite is injectable for tests.
+/// The kit's UserDefaults keys: presentation state, not user data. The suite is injectable for tests.
 final class GuideStore: @unchecked Sendable {
     let defaults: UserDefaults
     init(_ defaults: UserDefaults = .standard) { self.defaults = defaults }
@@ -80,6 +55,10 @@ final class GuideStore: @unchecked Sendable {
         get { defaults.string(forKey: "guide.newsFrom") }
         set { defaults.set(newValue, forKey: "guide.newsFrom") }
     }
+    var newsThrough: String? {
+        get { defaults.string(forKey: "guide.newsThrough") }
+        set { defaults.set(newValue, forKey: "guide.newsThrough") }
+    }
     /// When the guide last opened by itself. Persisted: the support card's quiet day must survive a relaunch or hand-off.
     var autoOpenedAt: Date? {
         get { defaults.object(forKey: "guide.autoOpenedAt") as? Date }
@@ -87,9 +66,26 @@ final class GuideStore: @unchecked Sendable {
     }
 }
 
+struct GuideSummary: Equatable {
+    let from: String
+    let sections: [ChangelogSection]
+
+    var title: String { String(localized: "\(sections.count) updates since \(from)") }
+}
+
+struct GuideBatch<Page> {
+    let pages: [Page]
+    let from: String
+    let through: String
+    var summary: GuideSummary? = nil
+    var isEmpty: Bool { pages.isEmpty && summary == nil }
+}
+
+extension GuideBatch: Equatable where Page: Equatable {}
+
 enum GuidePlan<Page: Equatable>: Equatable {
     case nothing, tour
-    case news([Page], from: String)
+    case news(GuideBatch<Page>)
 }
 
 /// The whole version logic (pure; state through `GuideStore`).
@@ -119,60 +115,84 @@ enum GuideSchedule {
         }.map(\.element)
     }
 
-    /// The launch plan. The first run's classification is written at once, before anything shows; a launch with
-    /// nothing pending moves `newsSeenVersion` on.
+    static func batch<P: GuideStamped>(_ news: [P], from: String, through: String,
+                                       changelog: Changelog?) -> GuideBatch<P> {
+        let pages = pending(news, seen: from, current: through)
+        guard let lower = GuideVersion(from), lower > GuideVersion("0")!,
+              let sections = changelog?.sections(newerThan: from, upTo: through), sections.count >= 2 else {
+            return GuideBatch(pages: pages, from: from, through: through)
+        }
+
+        let listed = sections.compactMap { GuideVersion($0.version) }
+        let covered = pages.indices.filter { index in
+            GuideVersion(pages[index].stamp).map(listed.contains) ?? false
+        }
+        let newest = covered.sorted { a, b in
+            let first = GuideVersion(pages[a].stamp)!, second = GuideVersion(pages[b].stamp)!
+            return first == second ? a < b : first > second
+        }.prefix(5)
+        let omitted = Set(covered).subtracting(newest)
+        return GuideBatch(pages: pages.enumerated().filter { !omitted.contains($0.offset) }.map(\.element),
+                          from: from, through: through, summary: GuideSummary(from: from, sections: sections))
+    }
+
     static func plan<P: GuideStamped & Equatable>(_ store: GuideStore, news: [P], current: String,
-                                                  existingInstall: Bool, quietLaunch: Bool) -> GuidePlan<P> {
+                                                  existingInstall: Bool, quietLaunch: Bool,
+                                                  changelog: Changelog? = nil) -> GuidePlan<P> {
         if store.newsSeenVersion == nil {
             store.tourDue = !existingInstall
             store.newsSeenVersion = existingInstall ? "0" : current
         }
         if store.tourDue { return quietLaunch ? .nothing : .tour }
-        let seen = store.newsSeenVersion ?? "0"
-        let pages = pending(news, seen: seen, current: current)
-        guard !pages.isEmpty else {
-            store.newsSeenVersion = latest(seen, current)
+        let waiting = pendingNews(store, news: news, current: current, changelog: changelog)
+        guard !waiting.isEmpty else {
+            if store.newsThrough == nil, store.newsFrom != nil {
+                // Freeze the legacy replay bound before advancing seen through a release with nothing to show.
+                store.newsThrough = store.newsSeenVersion
+            }
+            store.newsSeenVersion = latest(store.newsSeenVersion, current)
             return .nothing
         }
-        return quietLaunch ? .nothing : .news(pages, from: seen)
+        return quietLaunch ? .nothing : .news(waiting)
     }
 
-    /// What the menus' "New" badge counts.
-    static func pendingNews<P: GuideStamped>(_ store: GuideStore, news: [P], current: String) -> [P] {
-        guard let seen = store.newsSeenVersion else { return [] }
-        return pending(news, seen: seen, current: current)
+    static func pendingNews<P: GuideStamped>(_ store: GuideStore, news: [P], current: String,
+                                             changelog: Changelog? = nil) -> GuideBatch<P> {
+        batch(news, from: store.newsSeenVersion ?? current, through: current, changelog: changelog)
     }
 
-    /// Help › What's New: the pending pages; else the last batch shown; else the pages of the newest stamp.
-    static func manual<P: GuideStamped>(_ store: GuideStore, news: [P], current: String) -> (pages: [P], from: String) {
-        let seen = store.newsSeenVersion ?? current
-        let waiting = pending(news, seen: seen, current: current)
-        if !waiting.isEmpty { return (waiting, seen) }
-        if let from = store.newsFrom {
-            let last = pending(news, seen: from, current: seen)
-            if !last.isEmpty { return (last, from) }
+    static func manual<P: GuideStamped>(_ store: GuideStore, news: [P], current: String,
+                                        changelog: Changelog? = nil) -> GuideBatch<P> {
+        let waiting = pendingNews(store, news: news, current: current, changelog: changelog)
+        if !waiting.isEmpty { return waiting }
+        guard let running = GuideVersion(current) else { return waiting }
+        if let from = store.newsFrom,
+           let upper = store.newsThrough ?? store.newsSeenVersion, let version = GuideVersion(upper) {
+            let last = batch(news, from: from, through: version <= running ? upper : current, changelog: changelog)
+            if !last.isEmpty { return last }
         }
-        let released = news.filter(\.isReleased)
-        guard let top = released.compactMap({ GuideVersion($0.stamp) }).max() else { return ([], seen) }
-        return (released.filter { GuideVersion($0.stamp) == top }, seen)
+        let released = news.filter { page in GuideVersion(page.stamp).map { $0 <= running } ?? false }
+        guard let top = released.compactMap({ GuideVersion($0.stamp) }).max() else { return waiting }
+        return GuideBatch(pages: released.filter { GuideVersion($0.stamp) == top }, from: waiting.from, through: current)
     }
 
-    /// The user closed the tour (Done, Skip, ✕, ⌘W, Esc).
-    static func closedTour(_ store: GuideStore, current: String) {
+    static func closedTour(_ store: GuideStore, current: String, consumeNews: Bool = true) {
         store.tourDue = false
         store.tourSeenVersion = current
-        store.newsSeenVersion = latest(store.newsSeenVersion, current)
+        if consumeNews { store.newsSeenVersion = latest(store.newsSeenVersion, current) }
     }
 
-    /// The user closed What's New: everything up to this version counts as seen.
-    static func closedNews(_ store: GuideStore, from: String, current: String) {
-        store.newsFrom = from
-        store.newsSeenVersion = latest(store.newsSeenVersion, current)
+    static func closedNews<P>(_ store: GuideStore, batch: GuideBatch<P>) {
+        guard let upper = GuideVersion(batch.through),
+              store.newsSeenVersion.flatMap(GuideVersion.init).map({ $0 < upper }) ?? true else { return }
+        store.newsFrom = batch.from
+        store.newsThrough = batch.through
+        store.newsSeenVersion = batch.through
     }
 
     /// A tour page opened again from Help: "New" / "Updated" since the user last closed the tour (nil = never closed).
     static func tourCapsule<P: GuideStamped>(_ page: P, tourSeen: String?) -> String? {
         guard let tourSeen, let seen = GuideVersion(tourSeen), let stamp = GuideVersion(page.stamp), stamp > seen else { return nil }
-        return GuideVersion(page.introduced).map { $0 > seen } ?? false ? "New" : "Updated"
+        return GuideVersion(page.introduced).map { $0 > seen } ?? false ? String(localized: "New") : String(localized: "Updated")
     }
 }

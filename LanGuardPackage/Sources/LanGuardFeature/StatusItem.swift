@@ -212,7 +212,7 @@ public final class StatusItemController: NSObject, NSPopoverDelegate {
         }
         add("Auto-Toggle Wi-Fi") { model.setAuto(!model.settings.autoEnabled) }.state = model.settings.autoEnabled ? .on : .off
         separator()
-        if let check = AboutInfo.checkForUpdates { add(AboutInfo.updateMenuTitle?() ?? "Check for Updates…", check) }
+        add(Updates.menuTitle, enabled: Updates.canCheck, Updates.check)
         add("Settings…", key: ",") { SettingsWindow.shared.show() }
         add("About LanGuard") { AboutWindow.show() }
         add("LanGuard Guide") { GuideWindow.showTour() }
